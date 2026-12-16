@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Loop Lab — Playlist Cover Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111418;color:#e6e9ed;font:14px system-ui,sans-serif}header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;border-bottom:1px solid #343a41;padding:16px 24px}header a{color:#a3cbbf;text-decoration:none;font-weight:650}h1{font-size:21px;letter-spacing:4px;margin:0}header span{color:#99a7b0;font-size:12px}main{max-width:1440px;margin:auto;display:grid;grid-template-columns:330px minmax(0,1fr);gap:18px;padding:18px}section{background:#1b2026;border:1px solid #303840;border-radius:10px;padding:20px;min-width:0}h2{font-size:13px;letter-spacing:1.5px;color:#a3cbbf;text-transform:uppercase;margin:0 0 16px}label{display:block;color:#c0c9d1;margin:13px 0 5px}input,select,textarea,button{font:inherit;color:inherit;background:#292f36;border:1px solid #46515a;border-radius:5px;padding:9px;width:100%}textarea{resize:vertical}input[type=range]{padding:0;accent-color:#a3cbbf}input[type=color]{height:38px;padding:4px}button{cursor:pointer;font-weight:600}button:hover{background:#3b464c}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #a3cbbf;outline-offset:2px}.primary{background:#a3cbbf;color:#101a17}.primary:hover{background:#c0e3d8}.row{display:flex;gap:10px}.row>*{flex:1;min-width:0}hr{border:0;border-top:1px solid #343a41;margin:20px 0}.preview{position:sticky;top:18px;align-self:start;display:flex;flex-direction:column;align-items:center;background:#0b0e11;gap:15px}.preview h2{align-self:stretch;margin-bottom:0}canvas{display:block;width:min(100%,650px);height:auto;aspect-ratio:1;border:1px solid #343a41}.actions{width:min(100%,650px);display:grid;grid-template-columns:1fr 1fr;gap:8px}.swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:8px 0 12px}.swatch{height:42px;padding:5px;border:2px solid #46515a;display:flex;align-items:center;justify-content:center;text-shadow:0 1px 3px #000;font-size:11px}.swatch.selected{border-color:#d9e9e3}.muted,output{font-size:12px;color:#99a7b0}output{float:right}#feedback{min-height:1.2em;color:#a3cbbf;margin:0;text-align:center}@media(max-width:800px){main{grid-template-columns:1fr;padding:10px}.preview{position:static;grid-row:1}.actions{grid-template-columns:1fr 1fr}header{padding:14px}h1{font-size:18px}section{padding:15px}}
+</style></head>
+<body><header><h1>LOOP LAB</h1><span>PLAYLIST COVER STUDIO</span><a href="./index.html" style="margin-left:auto">← AV studio</a></header>
+<main><section><h2>Cover design</h2><label for="preset">Playlist template</label><select id="preset"></select><label for="brand">Series name</label><input id="brand" value="FREQUENCY STATE" maxlength="70"><label for="title">Playlist title (line breaks supported)</label><textarea rows="3" id="title" maxlength="120">ESSENTIAL
+ELECTRONICA</textarea><label for="layout">Graphic style</label><select id="layout"><option value="waves">Contour waves</option><option value="ribbons">Flowing ribbons</option><option value="pulse">Broken pulses</option><option value="horizon">Retro horizon</option><option value="echo">Spectral echoes</option><option value="orbits">Interference rings</option></select>
+<hr><h2>Colour palette</h2><div class="swatches" id="swatches"></div><div class="row"><div><label for="bg">Background</label><input type="color" id="bg"></div><div><label for="fg">Line colour</label><input type="color" id="fg"></div><div><label for="highlight">Accent</label><input type="color" id="highlight"></div><div><label for="ink">Text</label><input type="color" id="ink"></div></div>
+<hr><h2>Waveform</h2><label for="density">Line density <output id="densityOut"></output></label><input id="density" type="range" min="10" max="90" value="44"><label for="amplitude">Wave depth <output id="amplitudeOut"></output></label><input id="amplitude" type="range" min="0" max="100" value="57"><label for="frequency">Rhythmic detail <output id="frequencyOut"></output></label><input id="frequency" type="range" min="1" max="7" step=".1" value="2.2"><label for="weight">Line weight <output id="weightOut"></output></label><input id="weight" type="range" min=".5" max="4" step=".1" value="1.2"><label for="glow">Glow <output id="glowOut"></output></label><input id="glow" type="range" min="0" max="100" value="25"><button id="random" style="margin-top:12px">New waveform variation</button>
+<hr><h2>Typography</h2><label for="titleSize">Title size <output id="titleSizeOut"></output></label><input id="titleSize" type="range" min="6" max="17" step=".2" value="12"><label for="titleY">Title position <output id="titleYOut"></output></label><input id="titleY" type="range" min="42" max="82" value="68"><label for="brandSize">Series name size <output id="brandSizeOut"></output></label><input id="brandSize" type="range" min="2" max="7" step=".1" value="4.2"><label for="face">Typeface</label><select id="face"><option value="bold">Heavy sans</option><option value="clean">Clean sans</option><option value="mono">Monospace</option></select><label><input id="uppercase" type="checkbox" checked style="width:auto"> Uppercase lettering</label>
+<hr><h2>Export</h2><label for="size">Square image resolution</label><select id="size"><option value="1080">1080 × 1080</option><option value="1500">1500 × 1500</option><option value="3000">3000 × 3000</option></select><p class="muted">JPEG for Spotify; PNG for artwork and web use. Your current design is saved in this browser.</p><button id="reset">Reset to template</button></section>
+<section class="preview"><h2>Live cover preview</h2><canvas id="cover" width="1080" height="1080" aria-label="Preview of playlist cover"></canvas><div class="actions"><button class="primary" id="jpeg">Download JPEG</button><button id="png">Download PNG</button></div><p id="feedback" role="status"></p></section></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const palettes=[
+['Ice','#091219','#a9dbe5','#ecfdff','#ffffff'],
+['Violet','#180e2d','#aa8de9','#f19ad0','#ffffff'],
+['Amber','#21160e','#d79454','#ffe2a0','#fff6e8'],
+['Forest','#0c211d','#79b5a0','#d7e8a9','#f1fff4'],
+['Neon','#140c2e','#ea41ad','#60dffd','#ffffff'],
+['Ocean','#0b1835','#548ee6','#9be5ff','#ffffff'],
+['Ghost','#161b19','#9cae92','#d9d9ae','#f6f2e9'],
+['Mono','#15171b','#9c9faa','#f8f8f8','#ffffff']
+];
+const presets={
+'Essential Electronica':['ESSENTIAL\nELECTRONICA',0,'waves',44,57,2.2,25],
+'Ambient Signals':['AMBIENT\nSIGNALS',5,'ribbons',43,34,1.4,24],
+'Slow Motion System':['SLOW MOTION\nSYSTEM',3,'ribbons',38,40,1.5,18],
+'Heavy Signal':['HEAVY\nSIGNAL',2,'waves',57,83,2.6,35],
+'Break Pattern':['BREAK\nPATTERN',1,'pulse',52,65,4.8,20],
+'Sounds of Hauntology':['SOUNDS OF\nHAUNTOLOGY',6,'echo',49,61,2.2,30],
+'Synthwave':['SYNTHWAVE',4,'horizon',42,55,2.6,40],
+'Mellow House Essentials':['MELLOW HOUSE\nESSENTIALS',3,'ribbons',44,42,1.8,20],
+'Maccatronica':['MACCATRONICA',2,'orbits',52,60,2.2,25],
+'100 Tunes':['100 TUNES\nVOL. 001',7,'waves',30,40,2,12],
+'Custom':['YOUR\nPLAYLIST',0,'waves',44,57,2.2,25]
+};
+const controlIds=['brand','title','layout','bg','fg','highlight','ink','density','amplitude','frequency','weight','glow','titleSize','titleY','brandSize','face','uppercase','size'];
+let seed=42;
+const storageKey='loopLabCoverStudio-v1';
+function palette(i){let p=palettes[i];['bg','fg','highlight','ink'].forEach((k,j)=>$(k).value=p[j+1]);}
+for(const k of Object.keys(presets)){let opt=document.createElement('option');opt.textContent=k;opt.value=k;$('preset').append(opt)}
+palettes.forEach((p,i)=>{let b=document.createElement('button');b.type='button';b.className='swatch';b.title=p[0];b.textContent=p[0];b.style.background='linear-gradient(140deg,'+p[1]+' 35%,'+p[2]+')';b.addEventListener('click',()=>{palette(i);refresh()});$('swatches').append(b)});
+function applyPreset(){const [title,p,layout,d,a,f,g]=presets[$('preset').value];$('brand').value='FREQUENCY STATE';$('title').value=title;palette(p);$('layout').value=layout;$('density').value=d;$('amplitude').value=a;$('frequency').value=f;$('glow').value=g;$('weight').value=1.2;$('titleSize').value=12;$('titleY').value=68;$('brandSize').value=4.2;$('face').value='bold';$('uppercase').checked=true;seed=42;refresh()}
+function state(){return Object.fromEntries(controlIds.map(k=>[k,$(k).type==='checkbox'?$(k).checked:$(k).value]))}
+function save(){try{localStorage.setItem(storageKey,JSON.stringify({settings:state(),seed,preset:$('preset').value}))}catch(e){}}
+function colour(hex,a){return 'rgba('+[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)).join(',')+','+Math.min(1,Math.max(0,a))+')'}
+function render(canvas,s){const ctx=canvas.getContext('2d'),w=canvas.width;ctx.save();ctx.scale(w/1000,w/1000);const N=1000;ctx.fillStyle=s.bg;ctx.fillRect(0,0,N,N);let r=Number(seed)*.0091,n=+s.density,amp=+s.amplitude/100,detail=+s.frequency,glow=+s.glow/100,weight=+s.weight;let light=ctx.createRadialGradient(520,470,0,520,470,650);light.addColorStop(0,colour(s.highlight,.09+glow*.07));light.addColorStop(1,colour(s.highlight,0));ctx.fillStyle=light;ctx.fillRect(0,0,N,N);
+function waves(shift=0,alpha=1){for(let j=0;j<n;j++){const q=j/(n-1),v=q-.5;ctx.beginPath();for(let x=-40;x<=1040;x+=4){let t=x/1000;let envelope=.65+.35*Math.cos((t-.55)*Math.PI);let bend=Math.sin(t*Math.PI*2*(detail*.46)+r+v*1.4)*(.4+amp*1.5)+.32*Math.sin(t*Math.PI*2*(detail*.83)+r*.7-v*3);
+let y=420+v*620+bend*amp*130*envelope+shift;
+if(s.layout==='ribbons')y=410+v*560+amp*230*Math.sin(t*Math.PI*2*detail*.55+r+v*2.1)*(.6+.4*Math.cos(v*3));
+if(s.layout==='pulse')y+=amp*60*Math.sin(t*Math.PI*2*detail*1.85+r+v*2)*Math.pow(Math.abs(Math.sin(t*12+r)),5);
+if(s.layout==='echo')y+=amp*45*Math.sin(t*14+r+v*4);
+if(s.layout==='horizon')y=405+v*580+amp*110*Math.sin(t*8+r+v*2)+amp*40*Math.sin(t*17+r-v*4);
+if(x===-40)ctx.moveTo(x,y);else ctx.lineTo(x,y)}let c=j%8===0?s.highlight:s.fg;ctx.strokeStyle=colour(c,alpha*(.48+.38*Math.sin(q*Math.PI)));ctx.lineWidth=weight*(j%8===0?1.4:1);ctx.shadowColor=colour(c,glow*.6);ctx.shadowBlur=glow*7;ctx.stroke()}}
+if(s.layout==='orbits'){for(let j=0;j<n;j++){let q=j/(n-1);ctx.beginPath();ctx.ellipse(500+Math.sin(r)*115,415+Math.cos(r)*70,50+q*650,22+q*400,Math.sin(r)*.7,0,Math.PI*2);ctx.lineWidth=weight;ctx.strokeStyle=colour(j%7===0?s.highlight:s.fg,.6);ctx.stroke()}}
+else{if(s.layout==='echo') {waves(-22,.20);waves(20,.16)}waves()}
+ctx.shadowBlur=0;let fade=ctx.createLinearGradient(0,0,0,1000);fade.addColorStop(0,colour(s.bg,.8));fade.addColorStop(.22,colour(s.bg,0));fade.addColorStop(.48,colour(s.bg,.02));fade.addColorStop(.64,colour(s.bg,.32));fade.addColorStop(1,colour(s.bg,.52));ctx.fillStyle=fade;ctx.fillRect(0,0,N,N);
+ctx.fillStyle=s.ink;ctx.textAlign='center';ctx.textBaseline='middle';ctx.shadowColor=colour(s.bg,.9);ctx.shadowBlur=6;let text=s.uppercase?s.title.toUpperCase():s.title;let brand=s.uppercase?s.brand.toUpperCase():s.brand;const family=s.face==='mono'?'monospace':'Arial, Helvetica, sans-serif',weightFont=s.face==='bold'?900:s.face==='clean'?700:700;
+let bs=+s.brandSize*10;ctx.font='700 '+bs+'px '+family;while(ctx.measureText(brand).width>860&&bs>8){bs*=.95;ctx.font='700 '+bs+'px '+family}ctx.fillText(brand,500,105,860);
+let fs=+s.titleSize*10;function linesFor(){let lines=[];for(let line of text.split('\n')){let cur='';for(let word of line.trim().split(/\s+/)){let next=cur?cur+' '+word:word;if(cur&&ctx.measureText(next).width>870){lines.push(cur);cur=word}else cur=next}if(cur)lines.push(cur)}return lines}
+ctx.font=weightFont+' '+fs+'px '+family;let lines=linesFor();let y=+s.titleY*10;while((lines.some(l=>ctx.measureText(l).width>870)||lines.length*fs*.99>Math.min(480,2*Math.min(y-200,950-y)))&&fs>10){fs*=.94;ctx.font=weightFont+' '+fs+'px '+family;lines=linesFor()}lines.forEach((line,i)=>ctx.fillText(line,500,y+(i-(lines.length-1)/2)*fs*1.02,870));ctx.restore();}
+function refresh(){const s=state();render($('cover'),s);document.querySelectorAll('.swatch').forEach((b,i)=>b.classList.toggle('selected',palettes[i][1]===s.bg&&palettes[i][2]===s.fg&&palettes[i][3]===s.highlight&&palettes[i][4]===s.ink));for(const k of controlIds){const o=$(k+'Out');if(o)o.textContent=$(k).value}save()}
+function download(format){const s=state();const c=document.createElement('canvas');c.width=c.height=+s.size;render(c,s);const ext=format==='image/jpeg'?'jpg':'png';c.toBlob(blob=>{if(!blob){$('feedback').textContent='Export failed. Try a smaller resolution.';return}const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=(s.title.replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'').toLowerCase()||'playlist-cover')+'-'+s.size+'.'+ext;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);$('feedback').textContent='Exported '+s.size+' × '+s.size+' '+ext.toUpperCase()+' ('+Math.round(blob.size/1024)+' KB)'},format,.92)}
+$('preset').addEventListener('change',applyPreset);$('reset').addEventListener('click',applyPreset);$('random').addEventListener('click',()=>{seed=Math.floor(Math.random()*100000)+1;refresh()});$('jpeg').addEventListener('click',()=>download('image/jpeg'));$('png').addEventListener('click',()=>download('image/png'));controlIds.forEach(k=>$(k).addEventListener('input',refresh));
+let saved;try{saved=JSON.parse(localStorage.getItem(storageKey))}catch(e){}if(saved&&saved.settings&&presets[saved.preset]){$('preset').value=saved.preset;for(let k of controlIds){let v=saved.settings[k];if(v!==undefined){if($(k).type==='checkbox')$(k).checked=v;else $(k).value=v}}seed=Number(saved.seed)||42;refresh()}else{applyPreset()}
+</script></body></html>
