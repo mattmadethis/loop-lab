@@ -6,7 +6,7 @@
 </style></head>
 <body><header><h1>LOOP LAB</h1><span>ARTWORK STUDIO</span><a href="./index.html" style="margin-left:auto">← AV studio</a></header>
 <main><section><h2>Artwork design</h2><label for="purpose">Create artwork for</label><select id="purpose"><option value="spotify">Spotify playlist cover</option><option value="archive-cover">100 Series · Spotify cover</option><option value="archive-feature">100 Series · featured image</option><option value="friday">Friday Discoveries · featured image</option><option value="feature">Website featured image</option><option value="social">Instagram / Facebook square</option><option value="feed">Instagram portrait post</option><option value="story">Story / Reel artwork</option></select><p id="purposeHint" class="muted"></p><label for="preset">Visual template</label><select id="preset"></select><label for="brand">Series name</label><input id="brand" value="FREQUENCY STATE" maxlength="70"><label for="title">Playlist title (line breaks supported)</label><textarea rows="3" id="title" maxlength="120">ESSENTIAL
-ELECTRONICA</textarea><label for="subtitle">Subtitle / edition date (optional)</label><input id="subtitle" maxlength="90" placeholder="e.g. 18 DECEMBER 2026"><label for="layout">Graphic style</label><select id="layout"><option value="waves">Contour waves</option><option value="ribbons">Flowing ribbons</option><option value="pulse">Broken pulses</option><option value="horizon">Retro horizon</option><option value="echo">Spectral echoes</option><option value="orbits">Interference rings</option></select>
+ELECTRONICA</textarea><label for="subtitle">Subtitle / edition date (optional)</label><input id="subtitle" maxlength="90" placeholder="e.g. 18 DECEMBER 2026"><label for="layout">Graphic style</label><select id="layout"><option value="waves">Contour waves</option><option value="ribbons">Flowing ribbons</option><option value="pulse">Broken pulses</option><option value="horizon">Retro horizon</option><option value="echo">Spectral echoes</option><option value="orbits">Interference rings</option><option value="festive">Festive snowfall</option></select>
 <hr><h2>Colour palette</h2><div class="swatches" id="swatches"></div><div class="row"><div><label for="bg">Background</label><input type="color" id="bg"></div><div><label for="fg">Line colour</label><input type="color" id="fg"></div><div><label for="highlight">Accent</label><input type="color" id="highlight"></div><div><label for="ink">Text</label><input type="color" id="ink"></div></div>
 <hr><h2>Waveform</h2><label for="density">Line density <output id="densityOut"></output></label><input id="density" type="range" min="10" max="90" value="44"><label for="amplitude">Wave depth <output id="amplitudeOut"></output></label><input id="amplitude" type="range" min="0" max="100" value="57"><label for="frequency">Rhythmic detail <output id="frequencyOut"></output></label><input id="frequency" type="range" min="1" max="7" step=".1" value="2.2"><label for="weight">Line weight <output id="weightOut"></output></label><input id="weight" type="range" min=".5" max="4" step=".1" value="1.2"><label for="glow">Glow <output id="glowOut"></output></label><input id="glow" type="range" min="0" max="100" value="25"><button id="random" style="margin-top:12px">New waveform variation</button>
 <hr><h2>Typography</h2><label for="titleSize">Title size <output id="titleSizeOut"></output></label><input id="titleSize" type="range" min="6" max="17" step=".2" value="12"><label for="titleY">Title position <output id="titleYOut"></output></label><input id="titleY" type="range" min="42" max="82" value="68"><label for="brandSize">Series name size <output id="brandSizeOut"></output></label><input id="brandSize" type="range" min="2" max="7" step=".1" value="4.2"><label for="face">Typeface</label><select id="face"><option value="bold">Heavy sans</option><option value="clean">Clean sans</option><option value="mono">Monospace</option></select><label><input id="uppercase" type="checkbox" checked style="width:auto"> Uppercase lettering</label>
@@ -23,7 +23,8 @@ const palettes=[
 ['Neon','#140c2e','#ea41ad','#60dffd','#ffffff'],
 ['Ocean','#0b1835','#548ee6','#9be5ff','#ffffff'],
 ['Ghost','#161b19','#9cae92','#d9d9ae','#f6f2e9'],
-['Mono','#15171b','#9c9faa','#f8f8f8','#ffffff']
+['Mono','#15171b','#9c9faa','#f8f8f8','#ffffff'],
+['Festive','#10251f','#83b8a1','#e6c579','#fff8ea']
 ];
 const presets={
 'Essential Electronica':['ESSENTIAL\nELECTRONICA',0,'waves',44,57,2.2,25],
@@ -37,6 +38,7 @@ const presets={
 'Maccatronica':['MACCATRONICA',2,'orbits',52,60,2.2,25],
 '100 Tunes':['100/1',0,'waves',30,40,2,12],
 'Friday Discoveries':['FRIDAY\nDISCOVERIES',0,'waves',40,53,2.2,18],
+'Alternative Christmas':['ALTERNATIVE\nCHRISTMAS',8,'festive',44,52,2.1,28],
 'Custom':['YOUR\nPLAYLIST',0,'waves',44,57,2.2,25]
 };
 const controlIds=['brand','title','subtitle','layout','bg','fg','highlight','ink','density','amplitude','frequency','weight','glow','titleSize','titleY','brandSize','face','uppercase','size'];
@@ -62,7 +64,42 @@ if(s.layout==='pulse')y+=amp*60*Math.sin(t*Math.PI*2*detail*1.85+r+v*2)*Math.pow
 if(s.layout==='echo')y+=amp*45*Math.sin(t*14+r+v*4);
 if(s.layout==='horizon')y=405+v*580+amp*110*Math.sin(t*8+r+v*2)+amp*40*Math.sin(t*17+r-v*4);
 if(x===-40)ctx.moveTo(x,y);else ctx.lineTo(x,y)}let c=j%8===0?s.highlight:s.fg;ctx.strokeStyle=colour(c,alpha*(.48+.38*Math.sin(q*Math.PI)));ctx.lineWidth=weight*(j%8===0?1.4:1);ctx.shadowColor=colour(c,glow*.6);ctx.shadowBlur=glow*7;ctx.stroke()}}
-if(s.layout==='orbits'){for(let j=0;j<n;j++){let q=j/(n-1);ctx.beginPath();ctx.ellipse(500+Math.sin(r)*115,415+Math.cos(r)*70,50+q*650,22+q*400,Math.sin(r)*.7,0,Math.PI*2);ctx.lineWidth=weight;ctx.strokeStyle=colour(j%7===0?s.highlight:s.fg,.6);ctx.stroke()}}
+function festive(){
+  // Seeded crystal scatter stays identical in preview, downloads and saved designs.
+  let rng=(Number(seed)>>>0)||42;
+  function rand(){rng=(Math.imul(rng,1664525)+1013904223)>>>0;return rng/4294967296}
+  const stretch=h/w;
+  function crystal(x,y,size,angle,opacity,accent){
+    ctx.save();ctx.translate(x,y);ctx.scale(stretch,1);ctx.rotate(angle);
+    ctx.strokeStyle=colour(accent?s.highlight:s.fg,opacity);ctx.lineWidth=Math.max(.6,weight*.75);ctx.lineCap='round';ctx.shadowColor=colour(s.highlight,glow*.22);ctx.shadowBlur=glow*4;
+    ctx.beginPath();
+    for(let k=0;k<6;k++){let a=k*Math.PI/3,dx=Math.cos(a),dy=Math.sin(a);ctx.moveTo(0,0);ctx.lineTo(dx*size,dy*size);
+      const t=size*.58,branch=size*.29;for(const sign of [-1,1]){let b=a+sign*Math.PI/4;ctx.moveTo(dx*t,dy*t);ctx.lineTo(dx*t-Math.cos(b)*branch,dy*t-Math.sin(b)*branch)}}
+    ctx.stroke();ctx.restore();
+  }
+  // A stylised evergreen made of the same fine signal lines as the other layouts.
+  for(let j=0;j<n;j++){
+    const q=j/Math.max(1,n-1),y=185+q*420,span=(24+q*370)*(0.85+amp*.3),c=j%7===0?s.highlight:s.fg;
+    ctx.beginPath();
+    for(let k=0;k<=120;k++){
+      const t=k/120,u=2*t-1,x=500+u*span;
+      const yy=y-Math.pow(1-Math.abs(u),1.65)*(14+q*45)+Math.sin(t*detail*Math.PI*2+r+q*6)*amp*13*(1-Math.abs(u));
+      if(k===0)ctx.moveTo(x,yy);else ctx.lineTo(x,yy);
+    }
+    ctx.strokeStyle=colour(c,.30+.35*Math.sin(q*Math.PI));ctx.lineWidth=weight*(j%7===0?1.3:1);ctx.shadowColor=colour(c,glow*.4);ctx.shadowBlur=glow*6;ctx.stroke();
+  }
+  crystal(500,158,20,Math.PI/6,.92,true);
+  for(let j=0;j<Math.round(n*1.8);j++){
+    const x=30+rand()*940,y=120+rand()*800,size=3+Math.pow(rand(),2)*15;
+    const a=rand()*Math.PI,accent=rand()>.77,opacity=.18+rand()*.45;
+    // Keep the main lettering area deliberately quiet.
+    if(y>545&&x>180&&x<820)continue;
+    if(size>9)crystal(x,y,size,a,opacity,accent);
+    else{ctx.fillStyle=colour(accent?s.highlight:s.fg,opacity*.8);ctx.beginPath();ctx.ellipse(x,y,size*.38*stretch,size*.38,0,0,Math.PI*2);ctx.fill()}
+  }
+}
+if(s.layout==='festive')festive();
+else if(s.layout==='orbits'){for(let j=0;j<n;j++){let q=j/(n-1);ctx.beginPath();ctx.ellipse(500+Math.sin(r)*115,415+Math.cos(r)*70,50+q*650,22+q*400,Math.sin(r)*.7,0,Math.PI*2);ctx.lineWidth=weight;ctx.strokeStyle=colour(j%7===0?s.highlight:s.fg,.6);ctx.stroke()}}
 else{if(s.layout==='echo') {waves(-22,.20);waves(20,.16)}waves()}
 ctx.shadowBlur=0;let fade=ctx.createLinearGradient(0,0,0,1000);fade.addColorStop(0,colour(s.bg,.8));fade.addColorStop(.22,colour(s.bg,0));fade.addColorStop(.48,colour(s.bg,.02));fade.addColorStop(.64,colour(s.bg,.32));fade.addColorStop(1,colour(s.bg,.52));ctx.fillStyle=fade;ctx.fillRect(0,0,N,N);
 ctx.restore();ctx.save();const unit=Math.min(w,h)/1000,W=w/unit,H=h/unit;ctx.scale(unit,unit);const maxWidth=W*.87;ctx.fillStyle=s.ink;ctx.textAlign='center';ctx.textBaseline='middle';ctx.shadowColor=colour(s.bg,.9);ctx.shadowBlur=6;let text=s.uppercase?s.title.toUpperCase():s.title;let brand=s.uppercase?s.brand.toUpperCase():s.brand;const family=s.face==='mono'?'monospace':'Arial, Helvetica, sans-serif',weightFont=s.face==='bold'?900:s.face==='clean'?700:700;
