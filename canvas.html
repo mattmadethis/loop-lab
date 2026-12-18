@@ -1,0 +1,116 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Loop Lab — Spotify Canvas</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111418;color:#e6e9ed;font:14px/1.5 system-ui}h1{font-size:21px;letter-spacing:4px;padding:16px 24px;margin:0}small,p{color:#a9b6c0}main{max-width:1220px;margin:auto;display:grid;grid-template-columns:1fr 1.3fr 1fr;padding:18px;gap:16px;align-items:start}section{min-width:0;padding:20px;background:#1b2026;border:1px solid #303840;border-radius:12px}h2{font-size:13px;color:#a3cbbf;text-transform:uppercase;letter-spacing:1.5px;margin:0 0 16px}button,select,input{font:inherit;color:inherit;width:100%;accent-color:#a3cbbf}button,select,input[type=file]{background:#292f36;border:1px solid #46515a;padding:10px;border-radius:7px;cursor:pointer}button:hover{border-color:#a3cbbf}button:disabled{opacity:.5;cursor:default}label{display:block;margin:16px 0 6px}#stage{text-align:center;background:#090c10}canvas{display:block;width:min(100%,34vh);margin:0 auto 15px;border-radius:9px}#pause{width:auto;padding:5px 14px;margin-right:10px}#exportAll{background:#a3cbbf;color:#101a17;font-weight:700;margin-top:12px}#queue{max-height:44vh;overflow:auto}#queue button,#results a{display:block;text-align:left;overflow-wrap:anywhere;margin:6px 0}#queue [aria-pressed=true]{background:#263e3c;border-color:#a3cbbf}a{color:#a3cbbf}output{float:right}progress{width:100%;accent-color:#a3cbbf} @media(max-width:830px){main{grid-template-columns:1fr;max-width:520px;padding:10px}#queue{max-height:130px}canvas{width:min(100%,28vh)}}
+</style><header><h1>LOOP LAB</h1></header><style>.labnav{display:flex;flex-wrap:wrap;gap:4px;padding:8px 14px;background:#111418;border-bottom:1px solid #343a41}.labnav a{padding:9px 12px;border-radius:6px;color:#bac6cd;text-decoration:none;font:600 13px system-ui}.labnav a:hover{background:#293239}.labnav a[aria-current]{background:#a3cbbf;color:#101a17}</style><nav class="labnav" aria-label="Loop Lab"><a href="./cover.html" >Spotify Artwork</a><a href="./index.html" >Ads & AV</a><a href="./canvas.html" aria-current="page">Spotify Canvas</a></nav>
+<main><section><h2>01 / Release artwork</h2><label for="files">Choose one or more covers</label><input type="file" id="files" multiple accept="image/png,image/jpeg,image/webp">
+<p>Use square artwork, ideally without lettering. Select a release to preview it. Choosing new files replaces this list.</p><div id="queue"></div></section>
+<section id="stage"><canvas id="screen" width="576" height="1024" aria-label="Animated cover preview"></canvas><button id="pause">Pause</button><small>9:16 · 576 × 1024 · Silent</small></section>
+<section><h2>02 / Motion</h2><label for="stylePick">Animation</label><select id="stylePick"><option>Slow drift</option><option>Pulse</option><option>Prism strips</option><option>Orbit echoes</option></select>
+<label for="strength">Intensity <output id="amount"></output></label><input id="strength" type="range" min="1" max="100" value="40">
+<label for="seconds">Loop length</label><select id="seconds"><option value="4">4 seconds</option><option value="6" selected>6 seconds</option><option value="7">7 seconds</option></select>
+<p id="hint">Settings apply to every cover and are remembered on this browser.</p>
+<button id="exportAll" disabled>Export MP4</button><p id="msg" role="status">Previewing sample artwork</p><progress hidden id="progress"></progress><div id="results"></div></section></main>
+<script>
+const el=id=>document.getElementById(id), surface=el('screen'), ctx=surface.getContext('2d',{alpha:false});
+const controls=['stylePick','strength','seconds'].map(el);
+let covers=[],selected=0,busy=false,paused=false,phase=0,last=0,revision=0;
+function update(){
+ el('amount').value=el('strength').value+'%';
+ try{localStorage.setItem('loopLabMotion',JSON.stringify(controls.map(c=>c.value)))}catch{}
+}
+try{JSON.parse(localStorage.getItem('loopLabMotion')||'[]').forEach((v,i)=>{
+ if(i===1||Array.from(controls[i].options).some(o=>o.value===v))controls[i].value=v
+})}catch{}
+controls.forEach(c=>c.oninput=update);update();
+function square(n){const c=document.createElement('canvas');c.width=c.height=n;return c}
+const art=square(768),a=art.getContext('2d'),back=square(320),b=back.getContext('2d');
+function prepare(img){
+ a.fillStyle='#10141d';a.fillRect(0,0,768,768);
+ if(img){
+  const side=Math.min(img.width,img.height);
+  a.drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,0,0,768,768)
+ }else{
+  const grad=a.createLinearGradient(0,0,768,768);
+  ['#ffe1a3','#ff704b','#ae538a','#5062c8','#7ce3cc'].forEach((v,i)=>grad.addColorStop(i/4,v));
+  a.strokeStyle=grad;a.lineWidth=9;
+  for(let i=0;i<44;i++){a.beginPath();a.ellipse(384,384,326,52+i*5,i*.046,0,Math.PI*2);a.stroke()}
+ }
+ b.filter='blur(14px)';b.drawImage(art,-40,-40,400,400)
+}
+function paint(t){
+ const p=t*Math.PI*2,x=Math.sin(p),y=Math.cos(p),m=+el('strength').value/100,k=el('stylePick').selectedIndex;
+ ctx.drawImage(back,-352+50*x*m,-128+65*y*m,1280,1280);
+ ctx.fillStyle='#060a1266';ctx.fillRect(0,0,576,1024);
+ ctx.save();ctx.translate(288,512);
+ let s=464;
+ if(k===0){ctx.translate(24*x*m,54*y*m);ctx.rotate(.06*x*m)}
+ if(k===1)s+=60*m*y;
+ if(k===3)for(let i=3;i>0;i--){
+  ctx.globalAlpha=.24;ctx.drawImage(art,-232+Math.sin(p+i*.42)*i*15*m,-232+Math.cos(p+i*.42)*i*68*m,s,s)
+ }
+ ctx.globalAlpha=1;
+ if(k===2){
+  for(let i=0;i<16;i++)ctx.drawImage(art,i*48,0,48,768,-232+i*29,-232+Math.sin(p+i*.5)*62*m,29,464)
+ }else ctx.drawImage(art,-s/2,-s/2,s,s);
+ ctx.restore()
+}
+prepare();paint(0);
+function preview(now){
+ if(!busy&&!paused&&now-last>=32){phase=(phase+(now-last)/(1000*el('seconds').value))%1;paint(phase);last=now}
+ requestAnimationFrame(preview)
+}
+requestAnimationFrame(preview);
+el('pause').onclick=()=>{paused=!paused;last=performance.now();el('pause').textContent=paused?'Play':'Pause'};
+controls.forEach(c=>c.addEventListener('input',()=>paint(phase)));
+const message=v=>el('msg').textContent=v;
+async function choose(i){
+ const id=++revision,file=covers[i];el('exportAll').disabled=true;
+ const img=await createImageBitmap(file);
+ if(id!==revision){img.close();return}
+ prepare(img);img.close();selected=i;paint(0);
+ Array.from(el('queue').children).forEach((btn,j)=>btn.setAttribute('aria-pressed',i===j));
+ if(!busy){message(file.name);el('exportAll').disabled=false}
+}
+function inspect(i){choose(i).catch(()=>message('Cannot read '+covers[i]?.name+'. Choose another image.'))}
+el('files').onchange=e=>{
+ if(!e.target.files.length)return;
+ covers=Array.from(e.target.files);e.target.value='';el('queue').replaceChildren();
+ covers.forEach((file,i)=>{const btn=document.createElement('button');btn.textContent=file.name;btn.onclick=()=>inspect(i);el('queue').append(btn)});
+ el('exportAll').textContent=covers.length>1?'Export all '+covers.length+' MP4s':'Export MP4';inspect(0)
+};
+function record(mime){
+ const stream=surface.captureStream(30),duration=1000*el('seconds').value;
+ return new Promise((resolve,reject)=>{
+  const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:4500000}),parts=[];
+  rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
+  rec.onerror=e=>reject(e.error||Error('Recording failed'));
+  rec.onstop=()=>parts.length?resolve(new Blob(parts,{type:'video/mp4'})):reject(Error('No frames recorded'));
+  rec.start();const start=performance.now();paint(0);
+  function frame(now){
+   if(rec.state!=='recording')return;
+   const t=Math.max(0,(now-start)/duration);
+   if(document.hidden||t>1.06){rec.stop();reject(Error('Keep this tab visible and try again.'));return}
+   if(t>=1){rec.stop();return}
+   paint(t);el('progress').value=t;requestAnimationFrame(frame)
+  }
+  requestAnimationFrame(frame)
+ }).finally(()=>stream.getTracks().forEach(track=>track.stop()))
+}
+el('exportAll').onclick=async()=>{
+ const mime=window.MediaRecorder&&surface.captureStream&&['video/mp4;codecs=avc1.42E01F','video/mp4'].find(v=>MediaRecorder.isTypeSupported(v));
+ if(!mime)return message('MP4 recording unavailable. Try a recent Chrome or Safari.');
+ const startIndex=selected,lock=[...document.querySelectorAll('button,input,select')];
+ busy=true;lock.forEach(c=>c.disabled=true);el('progress').hidden=false;
+ try{
+  for(let i=0;i<covers.length;i++){
+   message('Recording '+(i+1)+' of '+covers.length+' · Keep this tab visible');
+   await choose(i);
+   const blob=await record(mime),link=document.createElement('a');
+   link.href=URL.createObjectURL(blob);link.download=covers[i].name.replace(/\.[^.]+$/,'')+'-canvas.mp4';
+   link.textContent='↓ '+link.download;el('results').prepend(link)
+  }
+  await choose(startIndex);message('Ready. Download each MP4 below before leaving this page.')
+ }catch(err){message(err.message||'Export failed. Try a different cover.')}
+ finally{busy=false;last=performance.now();lock.forEach(c=>c.disabled=false);el('progress').hidden=true}
+};
+</script></html>
