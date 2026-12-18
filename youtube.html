@@ -1,19 +1,33 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Loop Lab — YouTube Visualiser</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#111418;color:#edf2f2;font:14px/1.45 system-ui}h1{margin:0;padding:16px 24px;letter-spacing:4px;font-size:21px}main{display:grid;grid-template-columns:minmax(0,1fr) 308px;gap:18px;padding:20px;max-width:1600px;margin:auto}section,aside{min-width:0}aside,.bar{background:#1b2026;border:1px solid #303840;padding:16px;border-radius:12px}h2{font-size:12px;text-transform:uppercase;letter-spacing:2px;color:#a3cbbf;margin:0 0 12px}label{display:block;margin:10px 0 4px;color:#becbd0}button,input,select,a.download{font:inherit;background:#282f36;color:inherit;border:1px solid #46515a;border-radius:6px;width:100%;padding:8px;min-width:0;accent-color:#a3cbbf}button,select{cursor:pointer}button:hover{border-color:#a3cbbf}button:disabled{opacity:.45;cursor:default}input[type=range]{padding:0}canvas{display:block;max-width:100%;max-height:60vh;margin:auto;border-radius:8px}#stage{background:#080b10;border-radius:10px;margin-bottom:12px}.row{display:flex;align-items:center;gap:10px}.row>*{flex:1}#time{flex:none;font:12px monospace}#play{max-width:84px}#seek{flex:4}#render,a.download{background:#b4ebd7;color:#101a17;font-weight:700;margin-top:12px}a.download{display:block;text-align:center;text-decoration:none}p,small{color:#aebfc6}#msg{overflow-wrap:anywhere}hr{border:0;border-top:1px solid #343c45;margin:18px 0}progress{width:100%;accent-color:#b4ebd7}output{float:right}#clear{font-size:12px;padding:4px;margin-top:5px} @media(max-width:800px){main{grid-template-columns:1fr;padding:10px}.bar{padding:10px}#time{font-size:10px}}
-</style><header><h1>LOOP LAB</h1></header><style>.labnav{display:flex;flex-wrap:wrap;gap:4px;padding:8px 14px;background:#111418;border-bottom:1px solid #343a41}.labnav a{padding:9px 12px;border-radius:6px;color:#bac6cd;text-decoration:none;font:600 13px system-ui}.labnav a:hover{background:#293239}.labnav a[aria-current]{background:#a3cbbf;color:#101a17}</style><nav class="labnav" aria-label="Loop Lab"><a href="./cover.html" >Spotify Artwork</a><a href="./index.html" >Ads & AV</a><a href="./canvas.html">Spotify Canvas</a><a href="./youtube.html" aria-current="page">YouTube Visualiser</a></nav>
+.cues{margin-top:12px}.cues h2{margin:0}.cues summary{cursor:pointer;color:#b4ebd7}.cues small{display:block;margin-top:8px}.cues p{font-size:13px}.cues button,.cues select,.cues input{font-size:13px;padding:7px}.cues #mark{background:#b4ebd7;color:#101a17;font-weight:bold;max-width:165px}
+#rail{height:24px;margin:16px 8px 4px;position:relative;background:#111418;border-radius:5px}#needle{position:absolute;height:100%;width:2px;background:white;pointer-events:none;z-index:2}#rail button{position:absolute;background:#a3cbbf;width:8px;padding:0;height:18px;top:3px;transform:translateX(-50%);border:0}#rail button:hover{background:white}
+#rows{max-height:390px;overflow:auto;margin-bottom:12px}.cue{background:#15191e;border-left:3px solid #39414b;border-radius:5px;padding:9px;margin-bottom:8px}.cue.active{border-color:#b4ebd7}.cueFields{display:grid;grid-template-columns:1fr 1fr 1fr 80px;gap:7px}.cue label{font-size:11px;margin:5px 0}.cue .row button{flex:none;width:auto}.cue .row input{max-width:106px}.cue .row small{margin:0}.cue .remove{margin-left:auto}#copyLinks,#description{margin-top:12px}#description{width:100%;background:#111418;color:white}@media(max-width:1130px){.cueFields{grid-template-columns:1fr 1fr}}@media(max-width:490px){.cue .row{flex-wrap:wrap;gap:5px}}</style><header><h1>LOOP LAB</h1></header><style>.labnav{display:flex;flex-wrap:wrap;gap:4px;padding:8px 14px;background:#111418;border-bottom:1px solid #343a41}.labnav a{padding:9px 12px;border-radius:6px;color:#bac6cd;text-decoration:none;font:600 13px system-ui}.labnav a:hover{background:#293239}.labnav a[aria-current]{background:#a3cbbf;color:#101a17}</style><nav class="labnav" aria-label="Loop Lab"><a href="./cover.html" >Spotify Artwork</a><a href="./index.html" >Ads & AV</a><a href="./canvas.html">Spotify Canvas</a><a href="./youtube.html" aria-current="page">YouTube Visualiser</a></nav>
 <main><section><div id="stage"><canvas width="960" height="540" id="screen" aria-label="Video preview"></canvas></div>
 <div class="bar"><div class="row"><button id="play" disabled>Play</button><input id="seek" type="range" min="0" max="1" value="0" step=".01" disabled aria-label="Track position"><span id="time">0:00 / 0:00</span></div>
 <p id="msg" role="status">Sample motion · Choose a track to preview your music.</p>
-<progress id="progress" hidden></progress><button id="cancel" hidden>Cancel export</button><div id="result"></div></div></section>
+<progress id="progress" hidden></progress><button id="cancel" hidden>Cancel export</button><div id="result"></div></div><div class="bar cues">
+<div class="row"><h2>Visual cues</h2><button id="mark" disabled>+ Add cue (M)</button></div>
+<div id="rail" aria-label="Cue timeline"><i id="needle"></i></div>
+<small id="nowScene"></small>
+<p>Press M while listening or paused. Choose a new animation or palette at each cue. A transition starts at its marker and ends by the next cue.</p>
+<div id="rows"></div>
+<div class="row"><button id="saveCues" disabled>Save cue file</button><button id="loadCues" disabled>Load cue file</button><input hidden id="cueFile" type="file" accept=".json"></div>
+<small id="saved" role="status">Load audio to start. Cue files exclude audio and artwork.</small></div>
+<details class="bar cues"><summary>YouTube description links</summary><p>Add the links for this release. Blank fields are skipped.</p>
+<label for="spotifyLink">Spotify</label><input type="url" id="spotifyLink" placeholder="https://open.spotify.com/…">
+<label for="bandLink">Bandcamp</label><input type="url" id="bandLink" placeholder="https://…bandcamp.com/…">
+<label for="journalLink">Journal</label><input type="url" id="journalLink" placeholder="https://…">
+<button id="copyLinks">Copy description</button><textarea id="description" readonly hidden rows="6" aria-label="YouTube description"></textarea><small id="copyStatus" role="status"></small></details></section>
 <aside><h2>01 / Full track</h2>
 <label for="song">Audio · MP3, WAV or supported AIFF</label><input type="file" id="song" accept="audio/*,.aif,.aiff,.wav,.mp3">
 <label for="image">Artwork (optional)</label><input type="file" id="image" accept="image/*"><button id="clear" hidden>Remove artwork</button>
 <label for="artist">Artist</label><input id="artist" placeholder="Artist name">
 <label for="title">Title</label><input id="title" placeholder="Track name">
 <hr><h2>02 / Visuals</h2>
-<label for="preset">Animation</label><select id="preset"><option>Topography</option><option>Signal</option><option>Oscilloscope</option><option>Particle Field</option><option>Spectral</option><option>Feedback</option><option>Transmission</option><option>Orbital</option><option>Artwork Displacement</option><option>Minimal</option></select>
-<label for="palette">Palette</label><select id="palette"><option>Polar night</option><option>Solar flare</option><option>Phosphor</option><option>Ultraviolet</option><option>Monochrome</option></select>
+<label for="preset">Opening animation</label><select id="preset"><option>Topography</option><option>Signal</option><option>Oscilloscope</option><option>Particle Field</option><option>Spectral</option><option>Feedback</option><option>Transmission</option><option>Orbital</option><option>Artwork Displacement</option><option>Minimal</option></select>
+<label for="palette">Opening palette</label><select id="palette"><option>Polar night</option><option>Solar flare</option><option>Phosphor</option><option>Ultraviolet</option><option>Monochrome</option></select>
 <label for="react">Audio response <output id="level"></output></label><input id="react" type="range" min="0" max="150" value="80">
 <div id="spectrumControls" hidden><hr><h2>Spectral · Log frequency</h2>
 <label for="lowHz">Minimum frequency <output id="lowHzOut" data-unit=" Hz"></output></label><input type="range" id="lowHz" min="20" max="100" step="1" value="30">
@@ -59,11 +73,158 @@ const $=id=>document.getElementById(id),cv=$('screen'),say=s=>$('msg').textConte
 const prefs=['artist','preset','palette','react','size','lowHz','highHz','tilt','smoothMs','bars','hold'], settings=()=>prefs.map(x=>$(x).value);
 let track,cover,context,source,start=0,pos=0,busy=false,cancelled=false,url,loading=0;
 const rate=48000, tau=Math.PI*2, {sin,cos,abs,floor,min,max}=Math;
+let cues=[],cueKey='',activeRow=-2;
+const transitions=['Cut','Crossfade','Wipe','Dip to black'];
+const linkIds=['spotifyLink','bandLink','journalLink'];
+const fields=[...prefs,'title',...linkIds];
+const choices=id=>Array.from($(id).options,o=>o.value);
+const animations=choices('preset'),palettes=choices('palette');
+const stamp=f=>clock(f/30)+'.'+String(Math.round(f%30*100/30)).padStart(2,'0');
+const lastFrame=()=>Math.ceil(track.length/1600)-1;
+function project(){
+ return {format:'Loop Lab cues 1',duration:track.duration,cues,settings:Object.fromEntries(fields.map(k=>[k,$(k).value]))}
+}
+function storeCues(){
+ if(!track||!cueKey)return;
+ try{localStorage.setItem(cueKey,JSON.stringify(project()));$('saved').textContent='Saved in this browser for this track. Cue files exclude audio and artwork.'}
+ catch{$('saved').textContent='Browser storage unavailable. Save a cue file before leaving.'}
+}
+function spectrumVisibility(){
+ $('spectrumControls').hidden=$('preset').value!=='Spectral'&&!cues.some(c=>c.animation==='Spectral')
+}
+function restore(data){
+ if(data?.format!=='Loop Lab cues 1'||!Number.isFinite(data.duration)||abs(data.duration-track.duration)>.1||!Array.isArray(data.cues))throw Error();
+ let prev=-1;
+ for(const c of data.cues){
+  if(!Number.isInteger(c.frame)||c.frame<=prev||c.frame>lastFrame()||!['',...animations].includes(c.animation)||!['',...palettes].includes(c.palette)||!transitions.includes(c.effect)||!Number.isFinite(c.seconds)||c.seconds<.1||c.seconds>30)throw Error();
+  prev=c.frame
+ }
+ for(const id of fields){
+  const item=$(id),v=data.settings?.[id];
+  if(typeof v!=='string'||(item.options&&!choices(id).includes(v)))throw Error()
+ }
+ cues=data.cues;
+ fields.forEach(id=>$(id).value=data.settings[id]);adjust()
+}
+function loadTrack(f){
+ cues=[];linkIds.forEach(id=>$(id).value='');$('description').hidden=true;$('copyStatus').textContent='';
+ cueKey='LLcue1:'+JSON.stringify([f.name,f.size,track.length]);
+ let restored=false;
+ try{const raw=localStorage.getItem(cueKey);if(raw){restore(JSON.parse(raw));restored=true}}catch{}
+ listCues();$('saved').textContent=restored?'Restored saved cues. Reload artwork separately.':'Cues save automatically in this browser.'
+}
+function jump(frame){
+ const running=!!source;pause();pos=frame/30;if(running)play()
+}
+function cueAt(t){
+ let index=-1;
+ for(const c of cues){if(c.frame>t*30+.000001)break;index++}
+ return index
+}
+function look(index){
+ let mode=$('preset').selectedIndex,pal=$('palette').selectedIndex;
+ for(let i=0;i<=index;i++){
+  const c=cues[i];if(c.animation)mode=animations.indexOf(c.animation);if(c.palette)pal=palettes.indexOf(c.palette)
+ }
+ return [mode,pal]
+}
+function updatePosition(t){
+ const i=cueAt(t);
+ $('needle').style.left=(track?100*t/track.duration:0)+'%';
+ if(i===activeRow)return;
+ activeRow=i;
+ Array.from($('rows').children).forEach((row,j)=>row.classList.toggle('active',i===j));
+ const [m,p]=look(i);
+ $('nowScene').textContent=(i<0?'Opening':('Cue '+(i+1)))+' · '+animations[m]+' · '+palettes[p]
+}
+function listCues(){
+ activeRow=-2;spectrumVisibility();
+ $('rows').replaceChildren();$('rail').querySelectorAll('button').forEach(b=>b.remove());
+ cues.forEach((c,i)=>{
+  const pin=document.createElement('button');pin.title='Jump to '+stamp(c.frame);pin.setAttribute('aria-label',pin.title);pin.style.left=c.frame/30/track.duration*100+'%';pin.onclick=()=>jump(c.frame);$('rail').append(pin);
+  const row=document.createElement('div');row.className='cue';
+  row.innerHTML='<div class="row"><button class="jump"></button><small>Time (s)</small><input class="at" aria-label="Cue time in seconds" type="number" min="0" step=".01"><button class="remove">Remove</button></div><div class="cueFields"></div>';
+  const go=row.querySelector('.jump');go.textContent=(i+1)+' · '+stamp(c.frame);go.onclick=pin.onclick;
+  const at=row.querySelector('.at');at.value=(c.frame/30).toFixed(2);
+  at.onchange=()=>{
+   const f=Math.round(+at.value*30);
+   if(at.value===''||f<0||f>lastFrame()||cues.some(x=>x!==c&&x.frame===f)){at.value=(c.frame/30).toFixed(2);$('saved').textContent='Choose an unused time within this track.';return}
+   c.frame=f;cues.sort((a,b)=>a.frame-b.frame);listCues();storeCues()
+  };
+  row.querySelector('.remove').onclick=()=>{cues.splice(i,1);listCues();storeCues()};
+  const controls=row.querySelector('.cueFields');
+  function field(label,key,items){
+   const wrap=document.createElement('label');wrap.textContent=label;
+   const input=document.createElement(items?'select':'input');input.className=key;
+   if(items)items.forEach(v=>input.add(new Option(v||'Keep previous',v)));
+   else Object.assign(input,{type:'number',min:'.1',max:'30',step:'.1'});
+   input.value=c[key];wrap.append(input);controls.append(wrap);
+   input.onchange=()=>{
+    c[key]=items?input.value:min(30,max(.1,+input.value||1));input.value=c[key];
+    row.querySelector('.seconds').parentElement.hidden=c.effect==='Cut';
+    activeRow=-2;spectrumVisibility();storeCues()
+   };
+   return wrap
+  }
+  field('Animation','animation',['',...animations]);field('Palette','palette',['',...palettes]);field('Transition','effect',transitions);field('Seconds','seconds').hidden=c.effect==='Cut';
+  $('rows').append(row)
+ });
+ updatePosition(pos)
+}
+function mark(){
+ if(!track||busy||loading)return;
+ const frame=max(0,min(lastFrame(),Math.round(30*(source?context.currentTime-start:pos))));
+ if(cues.some(c=>c.frame===frame))return;
+ const cue={frame,animation:'',palette:'',effect:'Cut',seconds:1};
+ cues.push(cue);cues.sort((a,b)=>a.frame-b.frame);listCues();storeCues();
+ const row=$('rows').children[cues.indexOf(cue)];$('rows').scrollTop=row.offsetTop-$('rows').firstElementChild.offsetTop
+}
+$('mark').onclick=mark;
+document.addEventListener('keydown',e=>{
+ if(e.repeat||e.metaKey||e.altKey||e.ctrlKey||e.target.matches('input:not([type=range]),textarea,[contenteditable]'))return;
+ if(e.key.toLowerCase()==='m'){e.preventDefault();mark()}
+});
+$('saveCues').onclick=()=>{
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(project(),null,2)],{type:'application/json'}));a.download=name()+'-cues.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+};
+$('loadCues').onclick=()=>$('cueFile').click();
+$('cueFile').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;pause();loading++;lock();
+ try{restore(JSON.parse(await f.text()));listCues();storeCues();$('description').hidden=true}
+ catch{$('saved').textContent='Could not load cues. Check the file and track duration.'}
+ finally{e.target.value='';loading--;lock()}
+};
+$('copyLinks').onclick=async()=>{
+ const lines=[$('artist').value.trim(),$('title').value.trim()].filter(Boolean);
+ const links=linkIds.map((id,i)=>$(id).value.trim()?['Spotify','Bandcamp','Journal'][i]+' — '+$(id).value.trim():'').filter(Boolean);
+ const out=$('description');out.value=[lines.join(' — '),links.join('\n')].filter(Boolean).join('\n\n');out.hidden=false;
+ if(!out.value){$('copyStatus').textContent='Add a title or link first.';return}
+ try{await navigator.clipboard.writeText(out.value);$('copyStatus').textContent='Copied.'}
+ catch{out.select();$('copyStatus').textContent='Select and copy the text above.'}
+};
+fields.forEach(id=>$(id).addEventListener('input',()=>{activeRow=-2;storeCues();$('description').hidden=true;$('copyStatus').textContent=''}));
+const secondLayer=document.createElement('canvas');
+function draw(canvas,t){
+ const index=cueAt(t),cue=cues[index],next=look(index);
+ if(!cue||cue.effect==='Cut')return scene(canvas,t,...next);
+ const end=min(cue.frame+cue.seconds*30,cues[index+1]?.frame??Infinity,lastFrame());
+ const fraction=end<=cue.frame?1:max(0,min(1,(t*30-cue.frame)/(end-cue.frame)));
+ if(fraction>=1)return scene(canvas,t,...next);
+ const previous=look(index-1),ctx=canvas.getContext('2d',{alpha:false}),w=canvas.width,h=canvas.height;
+ if(cue.effect==='Dip to black'){
+  scene(canvas,t,...(fraction<.5?previous:next));ctx.save();ctx.globalAlpha=1-abs(2*fraction-1);ctx.fillStyle='#000';ctx.fillRect(0,0,w,h);ctx.restore();return
+ }
+ scene(canvas,t,...previous);
+ if(secondLayer.width!==w||secondLayer.height!==h){secondLayer.width=w;secondLayer.height=h}
+ scene(secondLayer,t,...next);ctx.save();
+ if(cue.effect==='Wipe'){ctx.beginPath();ctx.rect(0,0,w*fraction,h);ctx.clip()}else ctx.globalAlpha=fraction;
+ ctx.drawImage(secondLayer,0,0);ctx.restore()
+}
 function dimensions(){return $('size').value.split(' × ').map(Number)}
 function adjust(){
  if(!track&&!loading&&!busy&&$('msg').textContent.match(/^(Sample motion|Spectral waits)/))say($('preset').value==='Spectral'?'Spectral waits for audio · Choose a track to see the bars.':'Sample motion · Choose a track to preview your music.');
  let [w,h]=dimensions(),scale=960/max(w,h);cv.width=Math.round(w*scale);cv.height=Math.round(h*scale);
- $('spectrumControls').hidden=$('preset').value!=='Spectral';
+ spectrumVisibility();
  for(const out of document.querySelectorAll('[data-unit]'))out.value=Number($(out.id.slice(0,-3)).value).toLocaleString('en-GB')+out.dataset.unit;
  $('level').value=$('react').value+'%';
  try{localStorage.setItem('llMovie1',JSON.stringify(settings()))}catch{}
@@ -82,7 +243,7 @@ $('play').onclick=()=>source?pause():play();
 $('seek').oninput=()=>{let running=!!source;pause();pos=+$('seek').value;if(running)play()};
 function lock(){
  document.querySelectorAll('input,select,button').forEach(e=>e.disabled=e.id!=='cancel'&&(busy||loading>0));
- for(let k of ['render','play','seek'])$(k).disabled=busy||loading>0||!track;
+ for(let k of ['render','play','seek','mark','saveCues','loadCues'])$(k).disabled=busy||loading>0||!track;
  $('cancel').hidden=$('progress').hidden=!busy
 }
 $('song').onchange=async e=>{
@@ -92,8 +253,8 @@ $('song').onchange=async e=>{
  const data=await context.decodeAudioData(await f.arrayBuffer());
  if(data.sampleRate!==rate||data.numberOfChannels>2)throw Error();
  if(url){URL.revokeObjectURL(url);url=null;$('result').replaceChildren()}
- lastTrack=null;spectra.clear();track=data;pos=0;$('seek').max=data.duration;$('title').value=f.name.replace(/\.[^.]+$/,'');say(f.name+' · '+clock(data.duration)+' · Full track')
- }catch{say('Unable to decode this file. Try a stereo MP3 or WAV.');track=null;pos=0}
+ lastTrack=null;spectra.clear();track=data;pos=0;$('seek').max=data.duration;$('title').value=f.name.replace(/\.[^.]+$/,'');loadTrack(f);say(f.name+' · '+clock(data.duration)+' · Full track')
+ }catch{say('Unable to decode this file. Try a stereo MP3 or WAV.');track=null;pos=0;cues=[];cueKey="";listCues()}
  finally{e.target.value='';loading--;lock()}
 };
 $('image').onchange=async e=>{
@@ -190,9 +351,9 @@ function analyse(t){
  return [band(1,9),band(9,100),band(100,720),peak]
 }
 const colors=[['#070e1d','#60f4d6','#7484ff'],['#190917','#ffba55','#ff456e'],['#05120d','#c7ff62','#00cb9c'],['#130b26','#ff96f6','#7b5bff'],['#101010','#ffffff','#959595']];
-function draw(canvas,t){
+function scene(canvas,t,mode,pal){
  const g=canvas.getContext('2d',{alpha:false}),u=min(canvas.width,canvas.height),W=canvas.width/u,H=canvas.height/u;
- const [bg,A,B]=colors[$('palette').selectedIndex],mode=$('preset').selectedIndex,m=+$('react').value/100;
+ const [bg,A,B]=colors[pal],m=+$('react').value/100;
  const [bass,mid,hi,peak]=mode===4?[0,0,0,0]:analyse(t).map(v=>v*m),p=t*.19+tau*t/(track?.duration||60),q=t*.65;
  g.save();g.scale(u,u);g.translate(W/2,H/2);
  g.fillStyle=bg;g.fillRect(-W/2,-H/2,W,H);
@@ -281,7 +442,7 @@ function preview(now){
  if(!busy){
   if(source)pos=min(track.duration,context.currentTime-start);
   $('seek').value=pos;$('time').textContent=clock(pos)+' / '+clock(track?.duration||0);
-  draw(cv,track?pos:now/1000)
+  updatePosition(pos);draw(cv,track?pos:now/1000)
  }
  requestAnimationFrame(preview)
 }
@@ -323,7 +484,7 @@ $('render').onclick=async()=>{
    audio.encode(samples);samples.close();
    if(i%6===0){
     cv.getContext('2d').drawImage(c,0,0,cv.width,cv.height);
-    $('progress').value=i/count;say('Rendering '+clock(i/fps)+' / '+clock(track.duration)+' · '+floor(i/count*100)+'%');await tick()
+    updatePosition(i/fps);$('progress').value=i/count;say('Rendering '+clock(i/fps)+' / '+clock(track.duration)+' · '+floor(i/count*100)+'%');await tick()
    }
   }
   await Promise.all([video.flush(),audio.flush()]);if(err)throw err;if(cancelled)throw Error('Export cancelled.');
