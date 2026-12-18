@@ -3,7 +3,11 @@
 *{box-sizing:border-box}body{margin:0;background:#111418;color:#edf2f2;font:14px/1.45 system-ui}h1{margin:0;padding:16px 24px;letter-spacing:4px;font-size:21px}main{display:grid;grid-template-columns:minmax(0,1fr) 308px;gap:18px;padding:20px;max-width:1600px;margin:auto}section,aside{min-width:0}aside,.bar{background:#1b2026;border:1px solid #303840;padding:16px;border-radius:12px}h2{font-size:12px;text-transform:uppercase;letter-spacing:2px;color:#a3cbbf;margin:0 0 12px}label{display:block;margin:10px 0 4px;color:#becbd0}button,input,select,a.download{font:inherit;background:#282f36;color:inherit;border:1px solid #46515a;border-radius:6px;width:100%;padding:8px;min-width:0;accent-color:#a3cbbf}button,select{cursor:pointer}button:hover{border-color:#a3cbbf}button:disabled{opacity:.45;cursor:default}input[type=range]{padding:0}canvas{display:block;max-width:100%;max-height:60vh;margin:auto;border-radius:8px}#stage{background:#080b10;border-radius:10px;margin-bottom:12px}.row{display:flex;align-items:center;gap:10px}.row>*{flex:1}#time{flex:none;font:12px monospace}#play{max-width:84px}#seek{flex:4}#render,a.download{background:#b4ebd7;color:#101a17;font-weight:700;margin-top:12px}a.download{display:block;text-align:center;text-decoration:none}p,small{color:#aebfc6}#msg{overflow-wrap:anywhere}hr{border:0;border-top:1px solid #343c45;margin:18px 0}progress{width:100%;accent-color:#b4ebd7}output{float:right}#clear{font-size:12px;padding:4px;margin-top:5px} @media(max-width:800px){main{grid-template-columns:1fr;padding:10px}.bar{padding:10px}#time{font-size:10px}}
 .cues{margin-top:12px}.cues h2{margin:0}.cues summary{cursor:pointer;color:#b4ebd7}.cues small{display:block;margin-top:8px}.cues p{font-size:13px}.cues button,.cues select,.cues input{font-size:13px;padding:7px}.cues #mark{background:#b4ebd7;color:#101a17;font-weight:bold;max-width:165px}
 #rail{height:24px;margin:16px 8px 4px;position:relative;background:#111418;border-radius:5px}#needle{position:absolute;height:100%;width:2px;background:white;pointer-events:none;z-index:2}#rail button{position:absolute;background:#a3cbbf;width:8px;padding:0;height:18px;top:3px;transform:translateX(-50%);border:0}#rail button:hover{background:white}
-#rows{max-height:390px;overflow:auto;margin-bottom:12px}.cue{background:#15191e;border-left:3px solid #39414b;border-radius:5px;padding:9px;margin-bottom:8px}.cue.active{border-color:#b4ebd7}.cueFields{display:grid;grid-template-columns:1fr 1fr 1fr 80px;gap:7px}.cue label{font-size:11px;margin:5px 0}.cue .row button{flex:none;width:auto}.cue .row input{max-width:106px}.cue .row small{margin:0}.cue .remove{margin-left:auto}#copyLinks,#description{margin-top:12px}#description{width:100%;background:#111418;color:white}@media(max-width:1130px){.cueFields{grid-template-columns:1fr 1fr}}@media(max-width:490px){.cue .row{flex-wrap:wrap;gap:5px}}</style><header><h1>LOOP LAB</h1></header><style>.labnav{display:flex;flex-wrap:wrap;gap:4px;padding:8px 14px;background:#111418;border-bottom:1px solid #343a41}.labnav a{padding:9px 12px;border-radius:6px;color:#bac6cd;text-decoration:none;font:600 13px system-ui}.labnav a:hover{background:#293239}.labnav a[aria-current]{background:#a3cbbf;color:#101a17}</style><nav class="labnav" aria-label="Loop Lab"><a href="./cover.html" >Spotify Artwork</a><a href="./index.html" >Ads & AV</a><a href="./canvas.html">Spotify Canvas</a><a href="./youtube.html" aria-current="page">YouTube Visualiser</a></nav>
+#rows{max-height:390px;overflow:auto;margin-bottom:12px}.cue{background:#15191e;border-left:3px solid #39414b;border-radius:5px;padding:9px;margin-bottom:8px}.cue.active{border-color:#b4ebd7}.cueFields{display:grid;grid-template-columns:1fr 1fr 1fr 80px;gap:7px}.cue label{font-size:11px;margin:5px 0}.cue .row button{flex:none;width:auto}.cue .row input{max-width:106px}.cue .row small{margin:0}.cue .remove{margin-left:auto}#copyLinks,#description{margin-top:12px}#description{width:100%;background:#111418;color:white}@media(max-width:1130px){.cueFields{grid-template-columns:1fr 1fr}}@media(max-width:490px){.cue .row{flex-wrap:wrap;gap:5px}}#rail button{cursor:ew-resize;touch-action:none;user-select:none;width:12px;height:24px;top:0;border:2px solid #111418}
+#rail button:focus-visible,#rail button.dragging{background:#fff;z-index:4}
+#rail button.dragging:after{content:attr(data-time);position:absolute;bottom:26px;left:50%;transform:translateX(-50%);background:#b4ebd7;color:#111418;border-radius:4px;padding:4px 7px;font:12px monospace}
+.cue .row{flex-wrap:wrap;gap:6px}.cue .row .at{font:14px monospace;flex:0 0 98px;text-align:center}.cue .row .jump{min-width:56px}.cue .row .nudge{min-width:34px}.cue .row .at:focus{outline:2px solid #a3cbbf}
+</style><header><h1>LOOP LAB</h1></header><style>.labnav{display:flex;flex-wrap:wrap;gap:4px;padding:8px 14px;background:#111418;border-bottom:1px solid #343a41}.labnav a{padding:9px 12px;border-radius:6px;color:#bac6cd;text-decoration:none;font:600 13px system-ui}.labnav a:hover{background:#293239}.labnav a[aria-current]{background:#a3cbbf;color:#101a17}</style><nav class="labnav" aria-label="Loop Lab"><a href="./cover.html" >Spotify Artwork</a><a href="./index.html" >Ads & AV</a><a href="./canvas.html">Spotify Canvas</a><a href="./youtube.html" aria-current="page">YouTube Visualiser</a></nav>
 <main><section><div id="stage"><canvas width="960" height="540" id="screen" aria-label="Video preview"></canvas></div>
 <div class="bar"><div class="row"><button id="play" disabled>Play</button><input id="seek" type="range" min="0" max="1" value="0" step=".01" disabled aria-label="Track position"><span id="time">0:00 / 0:00</span></div>
 <p id="msg" role="status">Sample motion · Choose a track to preview your music.</p>
@@ -11,7 +15,7 @@
 <div class="row"><h2>Visual cues</h2><button id="mark" disabled>+ Add cue (M)</button></div>
 <div id="rail" aria-label="Cue timeline"><i id="needle"></i></div>
 <small id="nowScene"></small>
-<p>Press M while listening or paused. Choose a new animation or palette at each cue. A transition starts at its marker and ends by the next cue.</p>
+<p>Press M while listening or paused. Drag a marker to move it. Edit minutes:seconds.hundredths or enter seconds. Use − and + to shift one frame at 30 fps. A transition starts at its marker and ends by the next cue.</p>
 <div id="rows"></div>
 <div class="row"><button id="saveCues" disabled>Save cue file</button><button id="loadCues" disabled>Load cue file</button><input hidden id="cueFile" type="file" accept=".json"></div>
 <small id="saved" role="status">Load audio to start. Cue files exclude audio and artwork.</small></div>
@@ -137,20 +141,84 @@ function updatePosition(t){
  const [m,p]=look(i);
  $('nowScene').textContent=(i<0?'Opening':('Cue '+(i+1)))+' · '+animations[m]+' · '+palettes[p]
 }
+function parseCueTime(value){
+ const parts=value.trim().match(/^(?:(\d+):)?(\d+(?:\.\d+)?)$/);
+ if(!parts||(parts[1]!==undefined&&+parts[2]>=60))return NaN;
+ return Math.round((Number(parts[1]||0)*60+Number(parts[2]))*30)
+}
+let dragging=false;
 function listCues(){
  activeRow=-2;spectrumVisibility();
  $('rows').replaceChildren();$('rail').querySelectorAll('button').forEach(b=>b.remove());
  cues.forEach((c,i)=>{
-  const pin=document.createElement('button');pin.title='Jump to '+stamp(c.frame);pin.setAttribute('aria-label',pin.title);pin.style.left=c.frame/30/track.duration*100+'%';pin.onclick=()=>jump(c.frame);$('rail').append(pin);
+  const pin=document.createElement('button'),rail=$('rail');
+  rail.append(pin);
   const row=document.createElement('div');row.className='cue';
-  row.innerHTML='<div class="row"><button class="jump"></button><small>Time (s)</small><input class="at" aria-label="Cue time in seconds" type="number" min="0" step=".01"><button class="remove">Remove</button></div><div class="cueFields"></div>';
-  const go=row.querySelector('.jump');go.textContent=(i+1)+' · '+stamp(c.frame);go.onclick=pin.onclick;
-  const at=row.querySelector('.at');at.value=(c.frame/30).toFixed(2);
-  at.onchange=()=>{
-   const f=Math.round(+at.value*30);
-   if(at.value===''||f<0||f>lastFrame()||cues.some(x=>x!==c&&x.frame===f)){at.value=(c.frame/30).toFixed(2);$('saved').textContent='Choose an unused time within this track.';return}
-   c.frame=f;cues.sort((a,b)=>a.frame-b.frame);listCues();storeCues()
+  row.innerHTML='<div class="row"><button class="jump"></button><button class="nudge earlier" aria-label="One frame earlier">−</button><input class="at" type="text" autocomplete="off" spellcheck="false"><button class="nudge later" aria-label="One frame later">+</button><button class="remove">Remove</button></div><div class="cueFields"></div>';
+  const go=row.querySelector('.jump'),at=row.querySelector('.at');
+  go.textContent='Cue '+(i+1);go.title='Jump to cue';
+  at.setAttribute('aria-label','Cue '+(i+1)+' timestamp');
+  function show(f){
+   at.value=stamp(f);pin.dataset.time=at.value;
+   pin.title='Cue '+(i+1)+' · '+at.value;pin.setAttribute('aria-label',pin.title);
+   pin.style.left=f/30/track.duration*100+'%'
+  }
+  function reveal(){
+   const box=$('rows'),r=row.getBoundingClientRect(),b=box.getBoundingClientRect();
+   if(r.top<b.top)box.scrollTop+=r.top-b.top;
+   else if(r.bottom>b.bottom)box.scrollTop+=r.bottom-b.bottom
+  }
+  function valid(f){return Number.isInteger(f)&&f>=0&&f<=lastFrame()&&!cues.some(x=>x!==c&&x.frame===f)}
+  function commit(f){
+   if(!valid(f)){show(c.frame);$('saved').textContent='Choose an unused time within the track.';return}
+   c.frame=f;show(f);jump(f);activeRow=-2;
+   const old=i;cues.sort((a,b)=>a.frame-b.frame);const index=cues.indexOf(c);
+   if(index!==old){
+    listCues();const rows=$('rows');rows.scrollTop=rows.children[index].offsetTop-rows.children[0].offsetTop
+   }else{reveal();updatePosition(pos)}
+   storeCues()
+  }
+  show(c.frame);
+  go.onclick=()=>jump(c.frame);
+  at.onchange=()=>commit(parseCueTime(at.value));
+  at.onkeydown=e=>{
+   if(e.key==='Enter'){e.preventDefault();at.blur()}
+   if(e.key==='Escape'){show(c.frame);at.blur()}
+   if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();commit(c.frame+(e.key==='ArrowUp'?1:-1))}
   };
+  row.querySelector('.earlier').onclick=()=>commit(c.frame-1);
+  row.querySelector('.later').onclick=()=>commit(c.frame+1);
+  pin.onkeydown=e=>{
+   if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();commit(c.frame+(e.key==='ArrowRight'?1:-1))}
+  };
+  let drag=null,suppress=false;
+  pin.onclick=e=>{if(suppress&&e.detail){suppress=false;return}jump(c.frame);reveal()};
+  pin.onpointerdown=e=>{
+   if(!e.isPrimary||e.button!==0||dragging||busy||loading)return;
+   suppress=false;drag={id:e.pointerId,x:e.clientX,frame:c.frame,started:false};
+   pin.setPointerCapture(e.pointerId)
+  };
+  pin.onpointermove=e=>{
+   if(!drag||drag.id!==e.pointerId)return;
+   const dx=e.clientX-drag.x;
+   if(!drag.started){
+    if(abs(dx)<2)return;
+    drag.started=dragging=true;drag.running=!!source;pause();drag.previous=pos;
+    pin.classList.add('dragging');reveal()
+   }
+   let f=max(0,min(lastFrame(),Math.round(c.frame+dx/rail.getBoundingClientRect().width*track.duration*30)));
+   if(valid(f)){drag.frame=f;show(f);pos=f/30}
+  };
+  function finish(e,apply){
+   if(!drag||e.pointerId!==drag.id)return;
+   const d=drag;drag=null;
+   if(!d.started)return;
+   dragging=false;suppress=true;pin.classList.remove('dragging');
+   if(apply)commit(d.frame);else{show(c.frame);pos=d.previous}
+   if(d.running)play()
+  }
+  pin.onpointerup=e=>finish(e,true);
+  pin.onlostpointercapture=pin.onpointercancel=e=>finish(e,false);
   row.querySelector('.remove').onclick=()=>{cues.splice(i,1);listCues();storeCues()};
   const controls=row.querySelector('.cueFields');
   function field(label,key,items){
@@ -172,7 +240,7 @@ function listCues(){
  updatePosition(pos)
 }
 function mark(){
- if(!track||busy||loading)return;
+ if(!track||busy||loading||dragging)return;
  const frame=max(0,min(lastFrame(),Math.round(30*(source?context.currentTime-start:pos))));
  if(cues.some(c=>c.frame===frame))return;
  const cue={frame,animation:'',palette:'',effect:'Cut',seconds:1};
