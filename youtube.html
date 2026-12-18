@@ -15,6 +15,14 @@
 <label for="preset">Animation</label><select id="preset"><option>Topography</option><option>Signal</option><option>Oscilloscope</option><option>Particle Field</option><option>Spectral</option><option>Feedback</option><option>Transmission</option><option>Orbital</option><option>Artwork Displacement</option><option>Minimal</option></select>
 <label for="palette">Palette</label><select id="palette"><option>Polar night</option><option>Solar flare</option><option>Phosphor</option><option>Ultraviolet</option><option>Monochrome</option></select>
 <label for="react">Audio response <output id="level"></output></label><input id="react" type="range" min="0" max="150" value="80">
+<div id="spectrumControls" hidden><hr><h2>Spectral · Log frequency</h2>
+<label for="lowHz">Minimum frequency <output id="lowHzOut" data-unit=" Hz"></output></label><input type="range" id="lowHz" min="20" max="100" step="1" value="30">
+<label for="highHz">Maximum frequency <output id="highHzOut" data-unit=" Hz"></output></label><input type="range" id="highHz" min="5000" max="20000" step="100" value="12000">
+<label for="tilt">Treble compensation <output id="tiltOut" data-unit=" dB"></output></label><input type="range" id="tilt" min="0" max="24" step="1" value="10">
+<label for="smoothMs">Smoothing <output id="smoothMsOut" data-unit=" ms"></output></label><input type="range" id="smoothMs" min="0" max="400" step="10" value="100">
+<label for="bars">Bar count <output id="barsOut" data-unit=""></output></label><input type="range" id="bars" min="32" max="256" step="1" value="128">
+<label for="hold">Peak hold</label><select id="hold"><option value="0">Off</option><option value="1">On · falling markers</option></select>
+<button id="resetSpectrum" style="margin-top:10px">Reset Spectral</button></div>
 <hr><h2>03 / Movie</h2>
 <label for="size">Frame size · 30 fps</label><select id="size"><option>1920 × 1080</option><option>3840 × 2160</option><option>1080 × 1920</option><option>1080 × 1080</option><option>1280 × 720</option></select>
 <button id="render" disabled>Export full MP4</button><button id="still" style="margin-top:8px">Save YouTube thumbnail</button><p>Files stay in your browser. Keep this page open until the download is ready. Long tracks and 4K use more memory.</p></aside></main>
@@ -48,16 +56,20 @@ If you want to offset all timestamps of a track such that the first one is zero,
 </script>
 <script>
 const $=id=>document.getElementById(id),cv=$('screen'),say=s=>$('msg').textContent=s;
-const prefs=['artist','preset','palette','react','size'], settings=()=>prefs.map(x=>$(x).value);
+const prefs=['artist','preset','palette','react','size','lowHz','highHz','tilt','smoothMs','bars','hold'], settings=()=>prefs.map(x=>$(x).value);
 let track,cover,context,source,start=0,pos=0,busy=false,cancelled=false,url,loading=0;
 const rate=48000, tau=Math.PI*2, {sin,cos,abs,floor,min,max}=Math;
 function dimensions(){return $('size').value.split(' × ').map(Number)}
 function adjust(){
+ if(!track&&!loading&&!busy&&$('msg').textContent.match(/^(Sample motion|Spectral waits)/))say($('preset').value==='Spectral'?'Spectral waits for audio · Choose a track to see the bars.':'Sample motion · Choose a track to preview your music.');
  let [w,h]=dimensions(),scale=960/max(w,h);cv.width=Math.round(w*scale);cv.height=Math.round(h*scale);
+ $('spectrumControls').hidden=$('preset').value!=='Spectral';
+ for(const out of document.querySelectorAll('[data-unit]'))out.value=Number($(out.id.slice(0,-3)).value).toLocaleString('en-GB')+out.dataset.unit;
  $('level').value=$('react').value+'%';
  try{localStorage.setItem('llMovie1',JSON.stringify(settings()))}catch{}
 }
 try{JSON.parse(localStorage.getItem('llMovie1')||'[]').forEach((v,i)=>$(prefs[i]).value=v)}catch{}
+$('resetSpectrum').onclick=()=>{for(const input of $('spectrumControls').querySelectorAll('input'))input.value=input.defaultValue;$('hold').value='0';adjust()};
 prefs.forEach(k=>$(k).oninput=adjust);adjust();
 const clock=s=>floor(s/60)+':'+String(floor(s%60)).padStart(2,'0');
 function pause(){if(source){pos=min(track.duration,context.currentTime-start);source.onended=null;source.stop();source.disconnect();source=null}$('play').textContent='Play'}
@@ -80,7 +92,7 @@ $('song').onchange=async e=>{
  const data=await context.decodeAudioData(await f.arrayBuffer());
  if(data.sampleRate!==rate||data.numberOfChannels>2)throw Error();
  if(url){URL.revokeObjectURL(url);url=null;$('result').replaceChildren()}
- track=data;pos=0;$('seek').max=data.duration;$('title').value=f.name.replace(/\.[^.]+$/,'');say(f.name+' · '+clock(data.duration)+' · Full track')
+ lastTrack=null;spectra.clear();track=data;pos=0;$('seek').max=data.duration;$('title').value=f.name.replace(/\.[^.]+$/,'');say(f.name+' · '+clock(data.duration)+' · Full track')
  }catch{say('Unable to decode this file. Try a stereo MP3 or WAV.');track=null;pos=0}
  finally{e.target.value='';loading--;lock()}
 };
@@ -93,6 +105,76 @@ $('image').onchange=async e=>{
 $('clear').onclick=()=>{cover?.close();cover=null;$('clear').hidden=true};
 // Short time Fourier transform shared by scrubbing and rendering.
 const N=2048,re=new Float32Array(N),im=new Float32Array(N),wave=new Float32Array(N),bins=new Float32Array(128);
+function transform(N,re,im){
+ for(let n=2;n<=N;n*=2)for(let k=0;k<n/2;k++){
+  let c=cos(tau*k/n),s=-sin(tau*k/n);
+  for(let i=k;i<N;i+=n){
+   let j=i+n/2,x=c*re[j]-s*im[j],y=s*re[j]+c*im[j];
+   re[j]=re[i]-x;im[j]=im[i]-y;re[i]+=x;im[i]+=y
+  }
+ }
+}
+// Pack the two channels into a complex FFT. Pair opposite bins so
+// antiphase stereo material contributes the same energy as mono.
+const fftSize=8192, real=new Float32Array(fftSize),imag=new Float32Array(fftSize);
+const windowFn=Float32Array.from(real,(_,i)=>.5-.5*cos(tau*i/fftSize));
+const power=new Float64Array(fftSize/2);
+const spectra=new Map();
+let lastTrack,bandKey;
+function spectrumAt(frame,n,lo,hi,tilt){
+ if(spectra.has(frame))return spectra.get(frame);
+ const a=track.getChannelData(0),b=track.getChannelData(track.numberOfChannels-1);
+ const offset=frame*1600-fftSize/2;
+ for(let i=0,j=0;i<fftSize;i++){
+  real[j]=(a[offset+i]||0)*windowFn[i];imag[j]=(b[offset+i]||0)*windowFn[i];
+  let bit=fftSize>>1;while(j&bit){j^=bit;bit>>=1}j|=bit
+ }
+ transform(fftSize,real,imag);
+ for(let i=1;i<power.length;i++){
+  const j=fftSize-i;
+  power[i]=(real[i]**2+imag[i]**2+real[j]**2+imag[j]**2)*4/fftSize**2
+ }
+ const levels=new Float32Array(n);
+ for(let i=0;i<n;i++){
+  const start=lo*(hi/lo)**(i/n)*fftSize/rate,end=lo*(hi/lo)**((i+1)/n)*fftSize/rate;
+  let energy=0;
+  for(let k=floor(start);k<end;k++){
+   // Integrate fractional bins, interpolating within narrow bass bands.
+   const x=max(start,k),y=min(end,k+1),u=(x+y)/2-k;
+   energy+=(y-x)*(power[k]*(1-u)+power[k+1]*u)
+  }
+  const hz=Math.sqrt(start*end)*rate/fftSize;
+  const boost=tilt*max(0,Math.log(hz/500)/Math.log(hi/500));
+  const db=10*Math.log10(energy/max(1,end-start)+1e-12)+boost;
+  levels[i]=min(1,max(0,(db+76)/76))**1.45
+ }
+ spectra.set(frame,levels);
+ if(spectra.size>90)spectra.delete(spectra.keys().next().value);
+ return levels
+}
+function spectral(t){
+ const [lo,hi,tilt,n]=['lowHz','highHz','tilt','bars'].map(id=>+$(id).value);
+ const key=[lo,hi,tilt,n].join(',');
+ if(lastTrack!==track||bandKey!==key){spectra.clear();lastTrack=track;bandKey=key}
+ const values=new Float32Array(n),peaks=new Float32Array(n);
+ if(!track)return {values,peaks};
+ const frame=floor(t*30+1e-6),depth=Math.round(+$('smoothMs').value*.03);
+ const hold=$('hold').value==='1'?24:0;
+ // Reconstruct a bounded history by track time, including after scrubbing.
+ const history=[];
+ for(let j=0;j<=min(frame,depth+hold);j++)history.push(spectrumAt(frame-j,n,lo,hi,tilt));
+ for(let age=0;age<=min(frame,hold);age++){
+  const count=min(depth+1,history.length-age);
+  for(let i=0;i<n;i++){
+   let sum=0;
+   for(let j=0;j<count;j++)sum+=history[age+j][i]*(depth+1-j);
+   const v=sum/(count*(depth+1-(count-1)/2));
+   if(!age)values[i]=v;
+   if(hold)peaks[i]=max(peaks[i],v-max(0,age-6)/18)
+  }
+ }
+ return {values,peaks}
+}
 function analyse(t){
  if(!track){for(let i=0;i<N;i++)wave[i]=.34*sin(i*.024+t)*cos(i*.009-t);for(let i=0;i<128;i++)bins[i]=.4+.3*sin(i*.1+t);return [.4,.3,.2,.15]}
  const l=track.getChannelData(0),r=track.getChannelData(track.numberOfChannels-1),offset=floor(t*rate)-N/2;
@@ -102,13 +184,7 @@ function analyse(t){
   peak=max(peak,abs(v));wave[i]=v;re[j]=v*(.5-.5*cos(tau*i/N));im[j]=0;
   let bit=N>>1;while(j&bit){j^=bit;bit>>=1}j|=bit
  }
- for(let n=2;n<=N;n*=2)for(let k=0;k<n/2;k++){
-  let c=cos(tau*k/n),s=-sin(tau*k/n);
-  for(let i=k;i<N;i+=n){
-   let j=i+n/2,x=c*re[j]-s*im[j],y=s*re[j]+c*im[j];
-   re[j]=re[i]-x;im[j]=im[i]-y;re[i]+=x;im[i]+=y
-  }
- }
+ transform(N,re,im);
  function band(lo,hi){let v=0;for(let j=lo;j<hi;j++)v+=re[j]**2+im[j]**2;return min(1,Math.log1p(Math.sqrt(v)*.04)/3)}
  for(let i=0;i<128;i++){let j=1+floor(i*i*.05);bins[i]=band(j,j+1+floor(i*.1))}
  return [band(1,9),band(9,100),band(100,720),peak]
@@ -117,10 +193,10 @@ const colors=[['#070e1d','#60f4d6','#7484ff'],['#190917','#ffba55','#ff456e'],['
 function draw(canvas,t){
  const g=canvas.getContext('2d',{alpha:false}),u=min(canvas.width,canvas.height),W=canvas.width/u,H=canvas.height/u;
  const [bg,A,B]=colors[$('palette').selectedIndex],mode=$('preset').selectedIndex,m=+$('react').value/100;
- const [bass,mid,hi,peak]=analyse(t).map(v=>v*m),p=t*.19+tau*t/(track?.duration||60),q=t*.65;
+ const [bass,mid,hi,peak]=mode===4?[0,0,0,0]:analyse(t).map(v=>v*m),p=t*.19+tau*t/(track?.duration||60),q=t*.65;
  g.save();g.scale(u,u);g.translate(W/2,H/2);
  g.fillStyle=bg;g.fillRect(-W/2,-H/2,W,H);
- const glow=g.createRadialGradient(.2*sin(p),-.15,0,0,0,1.1);glow.addColorStop(0,B+'55');glow.addColorStop(1,bg+'00');g.fillStyle=glow;g.fillRect(-W/2,-H/2,W,H);
+ const glow=g.createRadialGradient(mode===4?0:.2*sin(p),-.15,0,0,0,1.1);glow.addColorStop(0,B+'55');glow.addColorStop(1,bg+'00');g.fillStyle=glow;g.fillRect(-W/2,-H/2,W,H);
  const gradient=g.createLinearGradient(-.5,-.3,.5,.3);gradient.addColorStop(0,A);gradient.addColorStop(1,B);
  const point=(x,y)=>g.lineTo(x,y);
  function stroke(col=gradient,l=.002,a=1){g.globalAlpha=a;g.strokeStyle=col;g.lineWidth=l;g.stroke();g.globalAlpha=1}
@@ -171,9 +247,11 @@ function draw(canvas,t){
    g.fillStyle=i%3?A:B;g.globalAlpha=min(.95,.12+.6*z+hi*.3);g.fillRect(cos(a)*r,sin(a)*r*.72,s,s)
   }g.globalAlpha=1
  }else if(mode===4){
-  for(let i=0;i<128;i++){
-   let h=.018+.65*bins[i]*m+.035*(1+sin(i*.12+q));
-   g.fillStyle=gradient;g.fillRect((i/128-.5)*W*.91,-h/2,W*.0055,h)
+  const {values,peaks}=spectral(t),step=W*.91/values.length;
+  for(let i=0;i<values.length;i++){
+   const x=(i-values.length/2+.13)*step,h=.70*min(1,values[i]*m),top=.35*min(1,peaks[i]*m);
+   g.fillStyle=gradient;if(h>0)g.fillRect(x,-h/2,step*.74,h);
+   if(top>0){g.fillStyle='#eefaff';g.fillRect(x,-top-.005,step*.74,.003);g.fillRect(x,top+.002,step*.74,.003)}
   }
  }else if(mode===5){
   for(let j=0;j<54;j++){
