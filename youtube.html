@@ -443,23 +443,81 @@ function archiveScene(g,t,mode,W,H,A,B,bass,mid,hi,peak,m){
  const X=span*.49,Y=height*.49;
  for(const x of [-X,X])for(const y of [-Y,Y]){g.beginPath();g.moveTo(x,y-Math.sign(y)*.026);g.lineTo(x,y);g.lineTo(x-Math.sign(x)*.026,y);g.stroke()}
  g.restore();
- if(mode===10){ // Varèse — overlapping, projected masses and pressure waves.
-  const tilt=.15+.14*sin(drift*.71),depth=span*.37;
-  for(let layer=0;layer<18;layer++){
-   const z=layer/17,band=bins[5+floor(z*61)]||0;
-   const pulse=.03+.16*min(1,band*m),shift=sin(drift+z*4.5)*(.04+.07*mid);
-   const x=(z-.5)*span*.76+shift,y=.018*sin(drift*1.7+z*8)-.06+z*.12;
-   const width=.065+depth*(.27+.39*(.5+.5*sin(z*9+drift*.7)))+pulse*.18;
-   const ht=height*(.14+.46*(.5+.5*cos(z*7-drift*.6)))+pulse*.51;
-   const skew=tilt*(.045+.10*z),offset=.021+.018*z;
-   const face=[[x-width/2,y-ht/2],[x+width/2,y-ht/2+skew],[x+width/2,y+ht/2],[x-width/2,y+ht/2-skew]];
-   const side=[face[1],[face[1][0]+offset,face[1][1]-offset],[face[2][0]+offset,face[2][1]-offset],face[2]];
-   path(face,layer%4===0?A:B,.0015,.055+.17*z+.13*band,true);
-   path(side,A,.0015,.08+.17*z,true);
-   path([...face,face[0]],layer%4===0?A:B,.0011+.001*peak,.3+.44*z);
-   for(let j=1;j<4;j++){const yy=y-ht/2+ht*j/4;path([[x-width/2,yy],[x+width/2,yy+skew*(1-j/4)]],A,.0008,.09+.14*band);}
+ if(mode===10){ // Varèse — a fractured, rotating, audio-reactive sculpture.
+  // A fixed procedural mesh (no external assets) gives each audio frame a repeatable geometry.
+  const clamp=(v,a=0,b=1)=>max(a,min(b,v)),hex=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+  const amber=hex(A),oxide=hex(B),dark=[14,13,17],light=[242,232,211];
+  const blend=(a,b,k)=>a.map((v,i)=>Math.round(v+(b[i]-v)*clamp(k)));
+  const rgb=c=>'rgb('+c.join(',')+')';
+  const low=clamp(bass,0,1.25),body=clamp(mid,0,1.25),air=clamp(hi,0,1.25),attack=clamp(peak,0,1.25);
+  const scale=min(span*.47,height*.50),yaw=t*.095+.32*sin(t*.17),roll=.20*sin(t*.12),pitch=.24+.23*sin(t*.094);
+  const sy=sin(yaw),cy=cos(yaw),sr=sin(roll),cr=cos(roll),sp=sin(pitch),cp=cos(pitch);
+  function camera(x,y,z){
+   const xx=x*cy+z*sy,zz=-x*sy+z*cy,yy=y*cp-zz*sp,d=y*sp+zz*cp;
+   const X=xx*cr-yy*sr,Y=xx*sr+yy*cr,pers=1/(1-d*.22);
+   return {x:X*pers,y:Y*pers,z:d,vx:X,vy:Y};
   }
-  for(let j=0;j<7;j++){const y=-height*.42+j*height*.14;const points=[];for(let i=0;i<=94;i++){const k=i/94,x=(k-.5)*span,win=sin(Math.PI*k)**2;points.push([x,y+win*(.011*sin(k*34+t*.55+j)+.034*(wave[floor(k*(N-1))]||0)*m)]);}path(points,A,.001,.08+.12*energy);}
+  const fract=v=>v-floor(v),rand=i=>fract(sin(i*19.137+1.72)*43758.5453);
+  const facets=[],dust=[];
+  // Three large, asymmetric pieces interlock, separate and orbit as the low bands swell.
+  for(let k=0;k<3;k++){
+   const heading=k*tau/3+.20*sin(t*.17+k),separation=scale*(.33+.27*low+.15*sin(t*.072+k*1.8));
+   const center=[cos(heading)*separation*1.34,sin(heading)*separation*.64,.085*sin(heading+t*.1)];
+   const spin=t*(.10+k*.025)+k*1.8,cs=cos(spin),ss=sin(spin),R=9,C=17,verts=[];
+   const size=scale*(.67+.12*sin(t*.13+k*2)+.14*low);
+   for(let i=0;i<=R;i++){
+    const lat=-Math.PI/2+Math.PI*i/R;
+    for(let j=0;j<=C;j++){
+     const lon=j/C*tau,idx=i*C+(j%C),b=bins[(k*29+i*7+(j%C)*11)%128]||0;
+     const ripple=1+.18*sin(lon*3+k*1.9+t*.38)*cos(lat*2)+.12*cos(lon*5-lat*3+t*.23)
+       +(.08+.13*body)*(rand(idx+k*991)-.5)+.15*body*clamp(b*m)*sin(lon*6+lat*5-t*.52);
+     const x=size*cos(lat)*cos(lon)*ripple*(1.05+.23*k),y=size*sin(lat)*ripple*(.69+.10*k),z=size*cos(lat)*sin(lon)*ripple*.72;
+     const rx=x*cs-z*ss,rz=x*ss+z*cs;
+     verts.push(camera(center[0]+rx,center[1]+y,center[2]+rz));
+    }
+   }
+   function tri(a,b,c,idx){
+    const ux=b.vx-a.vx,uy=b.vy-a.vy,uz=b.z-a.z,vx=c.vx-a.vx,vy=c.vy-a.vy,vz=c.z-a.z;
+    let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,n=Math.hypot(nx,ny,nz);
+    if(n<1e-8)return;nx/=n;ny/=n;nz/=n;
+    // Painter sorting includes the back faces, making the mass genuinely opaque.
+    const illumination=clamp(.35+(-nx*.48-ny*.54+nz*.68)*.63,.06,1),grain=.10*(rand(idx+k*1010)-.5);
+    const heat=clamp(.20+.30*air+.18*attack+(rand(idx+23)>.93?.28:0));
+    let material=blend(oxide,amber,clamp(illumination+grain));
+    material=blend(dark,material,.28+.72*illumination);
+    if(illumination>.72)material=blend(material,light,clamp((illumination-.72)*1.9*heat));
+    facets.push({p:[a,b,c],z:(a.z+b.z+c.z)/3,color:rgb(material),edge:illumination>.80&&rand(idx+51)>.65});
+   }
+   for(let i=0;i<R;i++)for(let j=0;j<C;j++){const q=i*(C+1)+j,a=verts[q],b=verts[q+1],c=verts[q+C+1],d=verts[q+C+2];tri(a,c,b,q*2);tri(b,c,d,q*2+1);}
+   // Metallic debris hangs around each body, spreading away from the sculpture with brightness.
+   for(let n=0;n<67;n++){
+    const id=k*1000+n,az=rand(id*4+12)*tau+t*(.05+rand(id+7)*.10),elev=(rand(id*4+13)-.5)*Math.PI,r=size*(1.1+rand(id*4+14)*(.90+air*.80));
+    const p=camera(center[0]+cos(elev)*cos(az)*r,center[1]+sin(elev)*r*.90,center[2]+cos(elev)*sin(az)*r);
+    dust.push({p,z:p.z,n:id,sz:.0012+rand(id+90)*.0025+.0028*air});
+   }
+  }
+  // Long, fine sound-pressure contours open out behind the sculpture.
+  for(let j=0;j<9;j++){
+   const r=scale*(.95+j*.13+.17*low),pts=[];
+   for(let i=0;i<=125;i++){
+    const a=i/125*tau,bend=.045*sin(a*4+t*.21+j*.18)+.028*(wave[floor(i/125*(N-1))]||0)*m;
+    const p=camera(cos(a)*(r+bend),sin(a)*(r*.72+bend),-.26+.03*sin(a*3+j*.2));pts.push([p.x,p.y]);
+   }
+   path(pts,j%3?B:A,.0007+(j%3===0?.0005:0),.055+.035*body);
+  }
+  for(const d of dust.filter(d=>d.z<0))drawDust(d);
+  facets.sort((a,b)=>a.z-b.z);
+  for(const f of facets){
+   g.beginPath();g.moveTo(f.p[0].x,f.p[0].y);g.lineTo(f.p[1].x,f.p[1].y);g.lineTo(f.p[2].x,f.p[2].y);g.closePath();g.fillStyle=f.color;g.fill();
+   // Matching stroke closes subpixel seams at high resolutions.
+   g.strokeStyle=f.edge?A:f.color;g.lineWidth=f.edge?.0007:.00045;g.globalAlpha=f.edge?.72:1;g.stroke();g.globalAlpha=1;
+  }
+  for(const d of dust.filter(d=>d.z>=0))drawDust(d);
+  function drawDust(d){
+   const {p,sz,n}=d,amp=clamp(.2+.58*air+.21*rand(n+19));g.globalAlpha=amp;
+   g.fillStyle=n%4===0?A:B;g.beginPath();g.arc(p.x,p.y,sz,0,tau);g.fill();
+   if(n%7===0&&attack>.35){g.strokeStyle=A;g.lineWidth=.0009;g.beginPath();g.moveTo(p.x,p.y);g.lineTo(p.x*(1+.035*attack),p.y*(1+.035*attack));g.stroke()}g.globalAlpha=1;
+  }
  }else if(mode===11){ // Berio — independent fragments, visually related through repetition and collage.
   for(let i=0;i<13;i++){
    const col=i%4,row=floor(i/4),seed=(i*73%101)/101;
@@ -644,3 +702,4 @@ $('render').onclick=async()=>{
  finally{for(const encoder of [video,audio])if(encoder&&encoder.state!=='closed')encoder.close();busy=false;lock()}
 };
 </script></html>
+
