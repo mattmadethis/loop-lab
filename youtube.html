@@ -7,7 +7,7 @@
 #rail button:focus-visible,#rail button.dragging{background:#fff;z-index:4}
 #rail button.dragging:after{content:attr(data-time);position:absolute;bottom:26px;left:50%;transform:translateX(-50%);background:#b4ebd7;color:#111418;border-radius:4px;padding:4px 7px;font:12px monospace}
 .cue .row{flex-wrap:wrap;gap:6px}.cue .row .at{font:14px monospace;flex:0 0 98px;text-align:center}.cue .row .jump{min-width:56px}.cue .row .nudge{min-width:34px}.cue .row .at:focus{outline:2px solid #a3cbbf}
-</style><header><h1>LOOP LAB</h1></header><style>.labnav{display:flex;flex-wrap:wrap;gap:4px;padding:8px 14px;background:#111418;border-bottom:1px solid #343a41}.labnav a{padding:9px 12px;border-radius:6px;color:#bac6cd;text-decoration:none;font:600 13px system-ui}.labnav a:hover{background:#293239}.labnav a[aria-current]{background:#a3cbbf;color:#101a17}</style><nav class="labnav" aria-label="Loop Lab"><a href="./cover.html" >Spotify Artwork</a><a href="./index.html" >Ads & AV</a><a href="./canvas.html">Spotify Canvas</a><a href="./youtube.html" aria-current="page">YouTube Visualiser</a></nav>
+</style><header><h1>LOOP LAB</h1></header><style>.labnav{display:flex;flex-wrap:wrap;gap:4px;padding:8px 14px;background:#111418;border-bottom:1px solid #343a41}.labnav a{padding:9px 12px;border-radius:6px;color:#bac6cd;text-decoration:none;font:600 13px system-ui}.labnav a:hover{background:#293239}.labnav a[aria-current]{background:#a3cbbf;color:#101a17}</style><nav class="labnav" aria-label="Loop Lab"><a href="./cover.html" >Spotify Artwork</a><a href="./index.html" >Ads & AV</a><a href="./canvas.html">Spotify Canvas</a><a href="./youtube.html" id="youtubeNav" aria-current="page">YouTube Visualiser</a><a href="./youtube.html?collection=reconstructed" id="archiveNav">Reconstructed Works</a></nav>
 <main><section><div id="stage"><canvas width="960" height="540" id="screen" aria-label="Video preview"></canvas></div>
 <div class="bar"><div class="row"><button id="play" disabled>Play</button><input id="seek" type="range" min="0" max="1" value="0" step=".01" disabled aria-label="Track position"><span id="time">0:00 / 0:00</span></div>
 <p id="msg" role="status">Sample motion · Choose a track to preview your music.</p>
@@ -29,9 +29,9 @@
 <label for="image">Artwork (optional)</label><input type="file" id="image" accept="image/*"><button id="clear" hidden>Remove artwork</button>
 <label for="artist">Artist</label><input id="artist" placeholder="Artist name">
 <label for="title">Title</label><input id="title" placeholder="Track name">
-<hr><h2>02 / Visuals</h2>
-<label for="preset">Opening animation</label><select id="preset"><option>Topography</option><option>Signal</option><option>Oscilloscope</option><option>Particle Field</option><option>Spectral</option><option>Feedback</option><option>Transmission</option><option>Orbital</option><option>Artwork Displacement</option><option>Minimal</option></select>
-<label for="palette">Opening palette</label><select id="palette"><option>Polar night</option><option>Solar flare</option><option>Phosphor</option><option>Ultraviolet</option><option>Monochrome</option></select>
+<hr><div id="archivePanel" hidden><h2>Reconstructed Works</h2><label for="archivePreset">Collection preset</label><select id="archivePreset"><option value="Varese — Sound masses">Varèse — Sound masses</option><option value="Berio — Fragments">Berio — Fragments</option><option value="Stockhausen — Spatial systems">Stockhausen — Spatial systems</option></select><p><small>Three related visual scores. Load your rework first, select a preset and use visual cues to develop the film.</small></p><hr></div><h2>02 / Visuals</h2>
+<label for="preset">Opening animation</label><select id="preset"><option>Topography</option><option>Signal</option><option>Oscilloscope</option><option>Particle Field</option><option>Spectral</option><option>Feedback</option><option>Transmission</option><option>Orbital</option><option>Artwork Displacement</option><option>Minimal</option><optgroup label="Reconstructed Works"><option value="Varese — Sound masses">Varèse — Sound masses</option><option>Berio — Fragments</option><option>Stockhausen — Spatial systems</option></optgroup></select>
+<label for="palette">Opening palette</label><select id="palette"><option>Polar night</option><option>Solar flare</option><option>Phosphor</option><option>Ultraviolet</option><option>Monochrome</option><optgroup label="Reconstructed Works"><option>Oxide</option><option>Graphite</option><option>Ion</option></optgroup></select>
 <label for="react">Audio response <output id="level"></output></label><input id="react" type="range" min="0" max="150" value="80">
 <div id="spectrumControls" hidden><hr><h2>Spectral · Log frequency</h2>
 <label for="lowHz">Minimum frequency <output id="lowHzOut" data-unit=" Hz"></output></label><input type="range" id="lowHz" min="20" max="100" step="1" value="30">
@@ -108,7 +108,7 @@ function restore(data){
   if(typeof v!=='string'||(item.options&&!choices(id).includes(v)))throw Error()
  }
  cues=data.cues;
- fields.forEach(id=>$(id).value=data.settings[id]);adjust()
+ fields.forEach(id=>$(id).value=data.settings[id]);if(['Varese — Sound masses','Berio — Fragments','Stockhausen — Spatial systems'].includes($('preset').value))$('archivePreset').value=$('preset').value;adjust()
 }
 function loadTrack(f){
  cues=[];linkIds.forEach(id=>$(id).value='');$('description').hidden=true;$('copyStatus').textContent='';
@@ -299,7 +299,19 @@ function adjust(){
 }
 try{JSON.parse(localStorage.getItem('llMovie1')||'[]').forEach((v,i)=>$(prefs[i]).value=v)}catch{}
 $('resetSpectrum').onclick=()=>{for(const input of $('spectrumControls').querySelectorAll('input'))input.value=input.defaultValue;$('hold').value='0';adjust()};
-prefs.forEach(k=>$(k).oninput=adjust);adjust();
+prefs.forEach(k=>$(k).oninput=adjust);
+ const reconstructed=new URLSearchParams(location.search).get('collection')==='reconstructed';
+ const archivePalettes={'Varese — Sound masses':'Oxide','Berio — Fragments':'Graphite','Stockhausen — Spatial systems':'Ion'};
+ function selectArchive(value){
+  if(!Object.hasOwn(archivePalettes,value))return;
+  $('preset').value=value;$('palette').value=archivePalettes[value];$('archivePreset').value=value;
+  if(!$('artist').value.trim())$('artist').value='Matthew Greasley';
+  activeRow=-2;adjust();storeCues();
+ }
+ $('archivePreset').onchange=()=>selectArchive($('archivePreset').value);
+ $('preset').addEventListener('input',()=>{if(Object.hasOwn(archivePalettes,$('preset').value)){$('archivePreset').value=$('preset').value;}});
+ if(reconstructed){$('archivePanel').hidden=false;$('archiveNav').setAttribute('aria-current','page');$('youtubeNav').removeAttribute('aria-current');if(Object.hasOwn(archivePalettes,$('preset').value))$('archivePreset').value=$('preset').value;else selectArchive('Varese — Sound masses')}
+ adjust();
 const clock=s=>floor(s/60)+':'+String(floor(s%60)).padStart(2,'0');
 function pause(){if(source){pos=min(track.duration,context.currentTime-start);source.onended=null;source.stop();source.disconnect();source=null}$('play').textContent='Play'}
 function play(){
@@ -418,10 +430,75 @@ function analyse(t){
  for(let i=0;i<128;i++){let j=1+floor(i*i*.05);bins[i]=band(j,j+1+floor(i*.1))}
  return [band(1,9),band(9,100),band(100,720),peak]
 }
-const colors=[['#070e1d','#60f4d6','#7484ff'],['#190917','#ffba55','#ff456e'],['#05120d','#c7ff62','#00cb9c'],['#130b26','#ff96f6','#7b5bff'],['#101010','#ffffff','#959595']];
+const colors=[['#070e1d','#60f4d6','#7484ff'],['#190917','#ffba55','#ff456e'],['#05120d','#c7ff62','#00cb9c'],['#130b26','#ff96f6','#7b5bff'],['#101010','#ffffff','#959595'],['#100d0d','#d7b59a','#9b6955'],['#101316','#e5e2da','#8696a2'],['#090e17','#bfdde8','#5c7fa2']];
+// Reconstructed Works: three original, deterministic visual scores.
+// Geometry is evaluated from track time, so scrubbing, cues and MP4 use the same frames.
+function archiveScene(g,t,mode,W,H,A,B,bass,mid,hi,peak,m){
+ const energy=Math.min(1.6,(bass+mid+hi)/2.2),period=track?.duration||180,phase=t/period,span=min(W*.84,1.30),height=min(H*.74,.73);
+ const drift=t*.12, breath=.5+.5*sin(t*.22+phase*tau);
+ const rgba=(color,alpha)=>{g.fillStyle=color;g.globalAlpha=max(0,min(1,alpha))};
+ function path(points,col,width,alpha,fill=false){if(!points.length)return;g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.globalAlpha=alpha;if(fill){g.closePath();g.fillStyle=col;g.fill()}else{g.strokeStyle=col;g.lineWidth=width;g.stroke()}g.globalAlpha=1}
+ // Subtle shared registration marks provide a consistent visual language.
+ g.save();g.strokeStyle=A;g.globalAlpha=.19;g.lineWidth=.001;
+ const X=span*.49,Y=height*.49;
+ for(const x of [-X,X])for(const y of [-Y,Y]){g.beginPath();g.moveTo(x,y-Math.sign(y)*.026);g.lineTo(x,y);g.lineTo(x-Math.sign(x)*.026,y);g.stroke()}
+ g.restore();
+ if(mode===10){ // Varèse — overlapping, projected masses and pressure waves.
+  const tilt=.15+.14*sin(drift*.71),depth=span*.37;
+  for(let layer=0;layer<18;layer++){
+   const z=layer/17,band=bins[5+floor(z*61)]||0;
+   const pulse=.03+.16*min(1,band*m),shift=sin(drift+z*4.5)*(.04+.07*mid);
+   const x=(z-.5)*span*.76+shift,y=.018*sin(drift*1.7+z*8)-.06+z*.12;
+   const width=.065+depth*(.27+.39*(.5+.5*sin(z*9+drift*.7)))+pulse*.18;
+   const ht=height*(.14+.46*(.5+.5*cos(z*7-drift*.6)))+pulse*.51;
+   const skew=tilt*(.045+.10*z),offset=.021+.018*z;
+   const face=[[x-width/2,y-ht/2],[x+width/2,y-ht/2+skew],[x+width/2,y+ht/2],[x-width/2,y+ht/2-skew]];
+   const side=[face[1],[face[1][0]+offset,face[1][1]-offset],[face[2][0]+offset,face[2][1]-offset],face[2]];
+   path(face,layer%4===0?A:B,.0015,.055+.17*z+.13*band,true);
+   path(side,A,.0015,.08+.17*z,true);
+   path([...face,face[0]],layer%4===0?A:B,.0011+.001*peak,.3+.44*z);
+   for(let j=1;j<4;j++){const yy=y-ht/2+ht*j/4;path([[x-width/2,yy],[x+width/2,yy+skew*(1-j/4)]],A,.0008,.09+.14*band);}
+  }
+  for(let j=0;j<7;j++){const y=-height*.42+j*height*.14;const points=[];for(let i=0;i<=94;i++){const k=i/94,x=(k-.5)*span,win=sin(Math.PI*k)**2;points.push([x,y+win*(.011*sin(k*34+t*.55+j)+.034*(wave[floor(k*(N-1))]||0)*m)]);}path(points,A,.001,.08+.12*energy);}
+ }else if(mode===11){ // Berio — independent fragments, visually related through repetition and collage.
+  for(let i=0;i<13;i++){
+   const col=i%4,row=floor(i/4),seed=(i*73%101)/101;
+   const centerX=(col-1.5)*span*.215+.045*sin(drift*.8+i*1.7),centerY=(row-1.2)*height*.23+.028*cos(drift+i*.9);
+   const band=bins[(i*11+17)%128]||0,open=.6+.4*sin(drift*1.3+i*.81+phase*3);
+   const ww=span*(.13+.075*seed),hh=height*(.14+.10*(1-seed));
+   g.save();g.translate(centerX,centerY);g.rotate(.045*sin(drift+i*.9)+.045*(i%3-1));
+   rgba(i%3===0?A:B,.045+.08*band*m);g.fillRect(-ww/2,-hh/2,ww,hh);g.globalAlpha=1;
+   path([[-ww/2,-hh/2],[ww/2,-hh/2],[ww/2,hh/2],[-ww/2,hh/2],[-ww/2,-hh/2]],i%3===0?A:B,.0013,.35+.22*open);
+   g.beginPath();g.rect(-ww/2,-hh/2,ww,hh);g.clip();
+   if(i%3===0){for(let k=0;k<8;k++){const x=-ww/2+k*ww/8,bar=bins[(i*7+k*3)%128]||0;rgba(A,.24+.31*open);g.fillRect(x,-hh*.40,ww*.06,hh*(.11+.69*bar*m));}}
+   else if(i%3===1){for(let j=0;j<6;j++){const pts=[];for(let k=0;k<=48;k++){const idx=(i*107+k*22)%N;pts.push([(k/48-.5)*ww,(j-2.5)*hh*.12+(wave[idx]||0)*hh*.22*m+.015*sin(k*.3+drift+j)]);}path(pts,j===2?A:B,.0011,j===2?.75:.28);}}
+   else{for(let j=0;j<7;j++){const xx=(j-3)*ww*.12;path([[xx,-hh*.37],[xx+hh*.13*sin(drift+i),hh*.32]],A,.0012,.16+.38*band*m);}}
+   g.restore();
+  }
+  for(let j=0;j<4;j++){const y=(j-1.5)*height*.19;path([[-span*.46,y],[span*.46,y+.033*sin(drift+j)]],A,.0008,.12);}
+ }else{ // Stockhausen — three-dimensional orbits projected as a moving spatial constellation.
+  const rz=.29*sin(drift*.56),ry=t*.045+phase*tau*.4;
+  function project(x,y,z){const X=x*cos(ry)+z*sin(ry),Z=-x*sin(ry)+z*cos(ry),Y=y*cos(rz)-Z*sin(rz),D=y*sin(rz)+Z*cos(rz),pers=1/(1+D*.36);return [X*pers,Y*pers,D];}
+  const radius=min(span*.34,height*.43);
+  for(let k=0;k<13;k++){
+   const r=radius*(.44+.043*k+.09*bass),incl=.32+k*.192,rot=drift*.33+k*.47,trail=[];
+   for(let j=0;j<=112;j++){const a=j/112*tau,x=r*cos(a),y=r*sin(a)*cos(incl),z=r*sin(a)*sin(incl);trail.push(project(x*cos(rot)-y*sin(rot),x*sin(rot)+y*cos(rot),z));}
+   path(trail,k%3?B:A,.0012+.0007*mid,k%3?.28:.64);
+   for(let n=0;n<2;n++){const a=t*(.16+.025*k)+n*Math.PI+k*.83,r0=r*(.98+.025*breath),x=r0*cos(a),y=r0*sin(a)*cos(incl),z=r0*sin(a)*sin(incl),p=project(x*cos(rot)-y*sin(rot),x*sin(rot)+y*cos(rot),z);
+    const band=bins[(k*9+n*17)%128]||0,sz=.004+.008*min(1.2,band*m);
+    g.beginPath();g.arc(p[0],p[1],sz,0,tau);rgba(k%3?B:A,.58+.38*min(1,band*m));g.fill();g.globalAlpha=1;
+   }
+  }
+  const points=[];for(let i=0;i<9;i++){const a=i*tau/9+drift*.2,p=project(radius*.42*cos(a),radius*.42*sin(a),.08*sin(a*2+drift));points.push(p);}
+  path([...points,points[0]],A,.0018,.55);
+  g.beginPath();g.arc(0,0,.012+.006*peak,0,tau);rgba(A,.83);g.fill();g.globalAlpha=1;
+ }
+ g.globalAlpha=1;
+}
+
 function scene(canvas,t,mode,pal){
  const g=canvas.getContext('2d',{alpha:false}),u=min(canvas.width,canvas.height),W=canvas.width/u,H=canvas.height/u;
- const [bg,A,B]=colors[pal],m=+$('react').value/100;
+ const [bg,A,B]=colors[pal]||colors[0],m=+$('react').value/100;
  const [bass,mid,hi,peak]=mode===4?[0,0,0,0]:analyse(t).map(v=>v*m),p=t*.19+tau*t/(track?.duration||60),q=t*.65;
  g.save();g.scale(u,u);g.translate(W/2,H/2);
  g.fillStyle=bg;g.fillRect(-W/2,-H/2,W,H);
@@ -440,7 +517,7 @@ function scene(canvas,t,mode,pal){
   }
  }
  g.save();g.translate(0,-.045);
- if(mode===0){
+ if(mode>=10&&mode<=12){archiveScene(g,t,mode,W,H,A,B,bass,mid,hi,peak,m)}else if(mode===0){
   for(let j=0;j<52;j++){
    let z=j/52,span=W*(.35+z*.65);
    g.beginPath();
@@ -497,10 +574,13 @@ function scene(canvas,t,mode,pal){
  }else if(!cover){
   for(let i=0;i<12;i++)ring(0,0,.14+i*.009+.04*bass+.009*sin(q+i*.3),i?B:A)
  }
- if(mode!==1&&mode!==8)tile(mode===9?.59+.02*bass:.30+.018*bass);
+ if(mode<10&&mode!==1&&mode!==8)tile(mode===9?.59+.02*bass:.30+.018*bass);
  g.restore();
  let left=-W*.445,base=H*.43;
  const shade=g.createLinearGradient(0,base-.18,0,H/2);shade.addColorStop(0,bg+'00');shade.addColorStop(1,bg);g.fillStyle=shade;g.fillRect(-W/2,base-.18,W,.4);
+ if(mode>=10&&mode<=12){
+  g.save();g.scale(.001,.001);g.fillStyle=A;g.globalAlpha=.68;g.font='17px Arial, sans-serif';g.textAlign='left';g.fillText('RECONSTRUCTED WORKS',left*1000,-H*420);g.textAlign='right';g.fillText(['I / SOUND MASSES','II / FRAGMENTS','III / SPATIAL SYSTEMS'][mode-10],W*445,-H*420);g.restore();
+ }
  g.fillStyle=A;
  g.scale(.001,.001);g.font='600 21px system-ui';g.fillText($('artist').value.toUpperCase(),left*1000,base*1000-53,860*W);
  g.fillStyle='#ffffff';g.font='600 44px system-ui';g.fillText($('title').value,left*1000,base*1000,880*W);
