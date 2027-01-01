@@ -7,7 +7,7 @@
 #rail button:focus-visible,#rail button.dragging{background:#fff;z-index:4}
 #rail button.dragging:after{content:attr(data-time);position:absolute;bottom:26px;left:50%;transform:translateX(-50%);background:#b4ebd7;color:#111418;border-radius:4px;padding:4px 7px;font:12px monospace}
 .cue .row{flex-wrap:wrap;gap:6px}.cue .row .at{font:14px monospace;flex:0 0 98px;text-align:center}.cue .row .jump{min-width:56px}.cue .row .nudge{min-width:34px}.cue .row .at:focus{outline:2px solid #a3cbbf}
-</style><header><h1>LOOP LAB</h1></header><style>.labnav{display:flex;flex-wrap:wrap;gap:4px;padding:8px 14px;background:#111418;border-bottom:1px solid #343a41}.labnav a{padding:9px 12px;border-radius:6px;color:#bac6cd;text-decoration:none;font:600 13px system-ui}.labnav a:hover{background:#293239}.labnav a[aria-current]{background:#a3cbbf;color:#101a17}</style><nav class="labnav" aria-label="Loop Lab"><a href="./cover.html" >Spotify Artwork</a><a href="./index.html" >Ads & AV</a><a href="./canvas.html">Spotify Canvas</a><a href="./youtube.html" id="youtubeNav" aria-current="page">YouTube Visualiser</a><a href="./youtube.html?collection=reconstructed" id="archiveNav">Reconstructed Works</a></nav>
+</style><header><h1>LOOP LAB</h1></header><style>.labnav{display:flex;flex-wrap:wrap;gap:4px;padding:8px 14px;background:#111418;border-bottom:1px solid #343a41}.labnav a{padding:9px 12px;border-radius:6px;color:#bac6cd;text-decoration:none;font:600 13px system-ui}.labnav a:hover{background:#293239}.labnav a[aria-current]{background:#a3cbbf;color:#101a17}</style><nav class="labnav" aria-label="Loop Lab"><a href="./cover.html" >Spotify Artwork</a><a href="./index.html" >Ads & AV</a><a href="./canvas.html">Spotify Canvas</a><a href="./youtube.html" id="youtubeNav" aria-current="page">YouTube Visualiser</a><a href="./youtube.html?collection=reconstructed" id="archiveNav">Reconstructed Works</a><a href="#clips" id="socialNav">Social Clips</a></nav>
 <main><section><div id="stage"><canvas width="960" height="540" id="screen" aria-label="Video preview"></canvas></div>
 <div class="bar"><div class="row"><button id="play" disabled>Play</button><input id="seek" type="range" min="0" max="1" value="0" step=".01" disabled aria-label="Track position"><span id="time">0:00 / 0:00</span></div>
 <p id="msg" role="status">Sample motion · Choose a track to preview your music.</p>
@@ -44,6 +44,58 @@
 <hr><h2>03 / Movie</h2>
 <label for="size">Frame size · 30 fps</label><select id="size"><option>1920 × 1080</option><option>3840 × 2160</option><option>1080 × 1920</option><option>1080 × 1080</option><option>1280 × 720</option></select>
 <button id="render" disabled>Export full MP4</button><button id="still" style="margin-top:8px">Save YouTube thumbnail</button><p>Files stay in your browser. Keep this page open until the download is ready. Long tracks and 4K use more memory.</p></aside></main>
+<style>
+[hidden]{display:none!important}
+#clips{max-width:1040px;grid-template-columns:minmax(0,1fr) 340px}
+#clips fieldset{padding:0;margin:0;border:0;min-width:0}
+#clips aside{align-self:start}
+#clips h2:not(:first-child){margin-top:20px}
+#clips canvas{width:auto;height:55vh;max-width:100%;object-fit:contain}
+#clipStage{background:#080b10;padding:12px;border-radius:10px;margin-bottom:12px}
+#clips output{font:13px monospace;color:#b4ebd7}
+#clips .primary{background:#b4ebd7;color:#101a17;font-weight:700;margin-top:16px}
+#clips p,#clips a{overflow-wrap:anywhere}
+#clips input[type=checkbox]{width:auto}
+#cursor{appearance:none;border:0;height:9px;margin:16px 0 20px;background:#39424a}
+#clips .row button{padding:8px 2px;font-size:13px}
+#clips progress{width:100%}
+@media(max-width:760px){#clips{grid-template-columns:1fr;padding:12px}#clips canvas{height:38vh}}
+</style>
+<main id="clips" hidden>
+<section>
+<div id="clipStage"><canvas id="portrait" width="360" height="640" aria-label="Clip preview"></canvas></div>
+<div class="bar">
+<div class="row"><h2 style="margin:0">Source position</h2><output id="clipTime"></output></div>
+<input id="cursor" type="range" min="0" max="1" step=".01" value="0" aria-label="Source position">
+<div class="row"><button id="listen">Listen</button><button id="setIn">Set in</button><button id="loopClip">Play loop</button><button id="setOut">Set out</button></div>
+<p id="clipStatus" role="status"></p>
+<progress id="clipProgress" hidden></progress><button id="stopClip" hidden>Cancel export</button>
+<div id="clipResult"></div></div>
+</section>
+<aside>
+<h2>01 &nbsp; Visualiser</h2>
+<label for="movie">Open a finished video with audio</label>
+<input id="movie" type="file" accept="video/*">
+<button id="useProject" style="margin-top:8px">Use current YouTube project</button>
+<p id="clipName">Choose a local file or load a song in YouTube Visualiser.</p>
+<fieldset id="clipOptions" disabled>
+<h2>02 &nbsp; Trim <output id="clipLength" style="float:right"></output></h2>
+<div class="row"><label>In · seconds<input id="inPoint" type="number" min="0" step=".01"></label>
+<label>Out · seconds<input id="outPoint" type="number" min="0" step=".01"></label></div>
+<div class="row"><button data-sec="15">15s</button><button data-sec="30">30s</button><button data-sec="60">60s</button></div>
+<div class="row"><label>Fade in · ms<input type="number" id="attack" value="30" min="0" max="5000"></label>
+<label>Fade out · ms<input type="number" id="release" value="250" min="0" max="5000"></label></div>
+<label><input type="checkbox" id="dip"> Fade picture too</label>
+<h2>03 &nbsp; Frame</h2>
+<select id="shape" aria-label="Format"><option value="1920">9:16 · Reels, TikTok & Shorts</option><option value="1350">4:5 · Portrait feed</option><option value="1080">1:1 · Square</option></select>
+<label for="fit">Widescreen framing</label>
+<select id="fit"><option value="blur">Full image · blurred backdrop</option><option value="fill">Fill · crop to frame</option><option value="black">Full image · black backdrop</option></select>
+<label id="shiftLabel" hidden>Crop position<input type="range" id="shift" min="0" max="100" value="50"></label>
+<button class="primary" id="makeClip">Export MP4 · 1080 × 1920</button>
+<small>30 fps · Rendered locally in your browser</small>
+</fieldset>
+</aside></main>
+
 <script>/* MIT License
 
 Copyright (c) 2023 Vanilagy
@@ -249,7 +301,7 @@ function mark(){
 }
 $('mark').onclick=mark;
 document.addEventListener('keydown',e=>{
- if(e.repeat||e.metaKey||e.altKey||e.ctrlKey||e.target.matches('input:not([type=range]),textarea,[contenteditable]'))return;
+ if(!$('clips').hidden||e.repeat||e.metaKey||e.altKey||e.ctrlKey||e.target.matches('input:not([type=range]),textarea,[contenteditable]'))return;
  if(e.key.toLowerCase()==='m'){e.preventDefault();mark()}
 });
 $('saveCues').onclick=()=>{
@@ -322,7 +374,7 @@ function play(){
 $('play').onclick=()=>source?pause():play();
 $('seek').oninput=()=>{let running=!!source;pause();pos=+$('seek').value;if(running)play()};
 function lock(){
- document.querySelectorAll('input,select,button').forEach(e=>e.disabled=e.id!=='cancel'&&(busy||loading>0));
+ document.querySelector('main').querySelectorAll('input,select,button').forEach(e=>e.disabled=e.id!=='cancel'&&(busy||loading>0));
  for(let k of ['render','play','seek','mark','saveCues','loadCues'])$(k).disabled=busy||loading>0||!track;
  $('cancel').hidden=$('progress').hidden=!busy
 }
@@ -645,7 +697,7 @@ function scene(canvas,t,mode,pal){
  g.restore()
 }
 function preview(now){
- if(!busy){
+ if(!busy&&$('clips').hidden){
   if(source)pos=min(track.duration,context.currentTime-start);
   $('seek').value=pos;$('time').textContent=clock(pos)+' / '+clock(track?.duration||0);
   updatePosition(pos);draw(cv,track?pos:now/1000)
@@ -662,10 +714,22 @@ $('cancel').onclick=()=>{cancelled=true};
 const tick=()=>new Promise(resolve=>setTimeout(resolve,0));
 $('render').onclick=async()=>{
  pause();busy=true;cancelled=false;lock();$('progress').value=0;say('Checking encoders…');
+ try{
+  const {file,codec}=await encodeMovie(track,...dimensions(),0,track.length,draw,(canvas,t,f)=>{
+   cv.getContext('2d').drawImage(canvas,0,0,cv.width,cv.height);
+   updatePosition(t);$('progress').value=f;say('Rendering '+clock(t)+' / '+clock(track.duration)+' · '+floor(f*100)+'%');
+  });
+  if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(file);
+  const link=document.createElement('a');link.className='download';link.href=url;link.download=name()+'.mp4';link.textContent='Download '+link.download+' · '+(file.size/1e6).toFixed(1)+' MB';
+  $('result').replaceChildren(link);say('Full movie ready · H.264 + '+(codec==='opus'?'Opus (AAC unavailable)':'AAC')+' · Save before your next export.')
+ }catch(e){say(e.message||'Export failed. Try 720p.')}
+ finally{busy=false;lock()}
+};
+async function encodeMovie(input,width,height,offset,length,renderFrame,progress,gain){
  let video,audio,err;
  try{
   if(!window.VideoEncoder||!window.AudioEncoder)throw Error('Use a recent desktop Chrome with WebCodecs enabled.');
-  const [width,height]=dimensions(),fps=30,count=Math.ceil(track.length/1600),channels=track.numberOfChannels;
+  const fps=30,count=Math.ceil(length/1600),channels=input.numberOfChannels;
   const v={codec:width>2000?'avc1.420033':'avc1.420028',width,height,bitrate:width>2000?32000000:8000000,framerate:fps,latencyMode:'realtime',avc:{format:'avc'}};
   if(!(await VideoEncoder.isConfigSupported(v)).supported)throw Error('H.264 unavailable at this size. Try a smaller frame in Chrome.');
   const a={codec:'mp4a.40.2',sampleRate:rate,numberOfChannels:channels,bitrate:192000};
@@ -677,29 +741,220 @@ $('render').onclick=async()=>{
   audio=new AudioEncoder({output:(chunk,meta)=>{try{mux.addAudioChunk(chunk,meta)}catch(e){error(e)}},error});
   video.configure(v);audio.configure(a);
   const c=document.createElement('canvas');c.width=width;c.height=height;
-  const data=Array.from({length:channels},(_,i)=>track.getChannelData(i));
+  const data=Array.from({length:channels},(_,i)=>input.getChannelData(i));
   for(let i=0;i<count;i++){
    while(video.encodeQueueSize>4||audio.encodeQueueSize>12){if(err||cancelled)break;await tick()}
    if(err)throw err;if(cancelled)throw Error('Export cancelled.');
-   draw(c,i/fps);
+   await renderFrame(c,i/fps);
    const frame=new VideoFrame(c,{timestamp:Math.round(i*1e6/fps),duration:Math.round((i+1)*1e6/fps)-Math.round(i*1e6/fps)});
    video.encode(frame,{keyFrame:i%60===0});frame.close();
-   let from=i*1600,n=min(1600,track.length-from),pcm=new Float32Array(n*channels);
-   data.forEach((ch,k)=>pcm.set(ch.subarray(from,from+n),k*n));
+   let from=i*1600,n=min(1600,length-from),pcm=new Float32Array(n*channels);
+   data.forEach((ch,k)=>pcm.set(ch.subarray(offset+from,offset+from+n),k*n));
+   if(gain)for(let j=0;j<n;j++){
+    const level=gain(from+j);
+    for(let k=0;k<channels;k++)pcm[k*n+j]*=level;
+   }
    const samples=new AudioData({format:'f32-planar',sampleRate:rate,numberOfFrames:n,numberOfChannels:channels,timestamp:Math.round(from*1e6/rate),data:pcm});
    audio.encode(samples);samples.close();
    if(i%6===0){
-    cv.getContext('2d').drawImage(c,0,0,cv.width,cv.height);
-    updatePosition(i/fps);$('progress').value=i/count;say('Rendering '+clock(i/fps)+' / '+clock(track.duration)+' · '+floor(i/count*100)+'%');await tick()
+    progress(c,i/fps,i/count);await tick()
    }
   }
   await Promise.all([video.flush(),audio.flush()]);if(err)throw err;if(cancelled)throw Error('Export cancelled.');
   mux.finalize();
-  const file=new Blob([target.buffer],{type:'video/mp4'});if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(file);
-  const link=document.createElement('a');link.className='download';link.href=url;link.download=name()+'.mp4';link.textContent='Download '+link.download+' · '+(file.size/1e6).toFixed(1)+' MB';
-  $('result').replaceChildren(link);say('Full movie ready · H.264 + '+(a.codec==='opus'?'Opus (AAC unavailable)':'AAC')+' · Save before your next export.')
- }catch(e){say(e.message||'Export failed. Try 720p.')}
- finally{for(const encoder of [video,audio])if(encoder&&encoder.state!=='closed')encoder.close();busy=false;lock()}
+  const file=new Blob([target.buffer],{type:'video/mp4'});
+  return {file,codec:a.codec};
+ }finally{for(const encoder of [video,audio])if(encoder&&encoder.state!=='closed')encoder.close();}
+}
+</script>
+<script>
+(()=>{
+const panel=$('clips'), screen=$('portrait'), editor=document.querySelector('main'), nav=$('socialNav');
+const raw=document.createElement('canvas'), back=document.createElement('canvas');
+const movie=document.createElement('video');
+movie.muted=true;movie.playsInline=true;movie.preload='auto';
+let buffer,projectMode=false,duration=0,from=0,to=0,head=0,playing,origin,raf,fileURL,downloadURL,title;
+const note=t=>$('clipStatus').textContent=t;
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+const stamp=x=>Math.floor(x/60)+':'+(x%60).toFixed(2).padStart(5,'0');
+function controls(){
+ const blocked=busy||loading>0;
+ for(const id of ['listen','loopClip','cursor','setIn','setOut','clipOptions'])$(id).disabled=blocked||!buffer;
+ $('movie').disabled=blocked;$('useProject').disabled=blocked||!track;
+ $('stopClip').hidden=$('clipProgress').hidden=!busy;
+}
+function fades(){
+ const len=to-from;
+ return ['attack','release'].map(id=>clamp(+$(id).value/1000,0,Math.min(5,len/2)));
+}
+function envelope(t,len,a,b){
+ return Math.max(0,Math.min(1,a?t/a:1,b?(len-t)/b:1));
+}
+function paint(canvas,t){
+ let img=movie,w=movie.videoWidth,h=movie.videoHeight;
+ const W=canvas.width,H=canvas.height,g=canvas.getContext('2d');
+ if(projectMode){
+  w=W>500?1920:960;h=w*9/16;
+  if(raw.width!==w){raw.width=w;raw.height=h}
+  draw(raw,t);img=raw;
+ }else if(movie.readyState<2)return;
+ const fit=$('fit').value,shift=+$('shift').value/100;
+ const fill=Math.max(W/w,H/h),scale=fit==='fill'?fill:Math.min(W/w,H/h);
+ g.fillStyle='#05070a';g.fillRect(0,0,W,H);
+ if(fit==='blur'){
+  if(back.height!==H/6){back.width=W/6;back.height=H/6}
+  const bg=back.getContext('2d');
+  bg.drawImage(img,(W-w*fill)/12,(H-h*fill)/12,w*fill/6,h*fill/6);
+  g.save();g.filter='blur('+W*.035+'px)';g.globalAlpha=.55;
+  g.drawImage(back,-W*.12,-H*.12,W*1.24,H*1.24);g.restore();
+ }
+ const anchor=fit==='fill'?shift:.5;
+ g.drawImage(img,(W-w*scale)*anchor,(H-h*scale)*anchor,w*scale,h*scale);
+ if($('dip').checked&&t>=from&&t<=to){
+  const [a,b]=fades();
+  g.globalAlpha=1-envelope(t-from,to-from,a,b);
+  if(b&&to-t<=1/30+1e-7)g.globalAlpha=1;g.fillStyle='black';g.fillRect(0,0,W,H);g.globalAlpha=1;
+ }
+}
+function position(t){
+ head=clamp(t,0,duration);$('cursor').value=head;
+ $('clipTime').textContent=stamp(head)+' / '+stamp(duration);
+}
+function show(t){
+ position(t);
+ if(!projectMode&&Math.abs(movie.currentTime-head)>.0001)movie.currentTime=head;
+ else paint(screen,head);
+}
+movie.onseeked=()=>{if(!busy&&!projectMode&&buffer)paint(screen,head)};
+function stop(){
+ cancelAnimationFrame(raf);movie.pause();
+ if(playing){playing.onended=null;playing.stop();playing.disconnect();playing=null}
+ $('listen').textContent='Listen';$('loopClip').textContent='Play loop';
+}
+$('listen').onclick=()=>{
+ if(playing){stop();return}
+ context.resume();
+ const startAt=head>=duration?0:head;
+ const a=context.createBufferSource();playing=a;a.buffer=buffer;a.connect(context.destination);
+ origin=context.currentTime;a.onended=()=>{if(playing===a){stop();show(duration)}};
+ a.start(origin,startAt,duration-startAt);
+ if(!projectMode){movie.currentTime=startAt;movie.play().catch(()=>{if(playing===a)stop()})}
+ $('listen').textContent='Pause';
+ function frame(){
+  position(startAt+context.currentTime-origin);paint(screen,head);raf=requestAnimationFrame(frame);
+ }
+ frame();
 };
-</script></html>
-
+function loop(){
+ const a=context.createBufferSource(),gain=context.createGain(),len=to-from,[up,down]=fades();
+ playing=a;a.buffer=buffer;a.connect(gain).connect(context.destination);
+ origin=context.currentTime+.025;
+ gain.gain.setValueAtTime(up?0:1,origin);
+ if(up)gain.gain.linearRampToValueAtTime(1,origin+up);
+ if(down){gain.gain.setValueAtTime(1,origin+len-down);gain.gain.linearRampToValueAtTime(0,origin+len)}
+ a.onended=()=>{if(playing===a){stop();loop()}};
+ a.start(origin,from,len);
+ if(!projectMode){movie.currentTime=from;movie.play().catch(()=>{if(playing===a){stop();note('Unable to play this video.')}})}
+ $('loopClip').textContent='Pause';
+ function frame(){
+  position(Math.min(to,from+Math.max(0,context.currentTime-origin)));
+  if(!projectMode&&!movie.seeking&&Math.abs(movie.currentTime-head)>.12)movie.currentTime=head;
+  paint(screen,head);raf=requestAnimationFrame(frame);
+ }
+ frame();
+}
+function trim(left,right){
+ stop();const gap=Math.min(.1,duration);
+ from=clamp(left,0,duration-gap);to=clamp(right,from+gap,Math.min(duration,from+180));
+ $('inPoint').value=+from.toFixed(3);$('outPoint').value=+to.toFixed(3);
+ $('clipLength').textContent=(to-from).toFixed(2)+' s';
+ $('cursor').style.background='linear-gradient(90deg,#39424a '+100*from/duration+'%,#a3cbbf '+100*from/duration+'% '+100*to/duration+'%,#39424a '+100*to/duration+'%)';
+}
+function setup(data,label,t){
+ buffer=data;title=label;duration=Math.min(data.duration,projectMode?Infinity:movie.duration);
+ $('clipName').textContent=label;$('cursor').max=duration;
+ trim(t,t+30);show(from);controls();note('Scrub to a point and set in or out. Maximum clip length is 180 seconds.');
+}
+function useTrack(){
+ stop();projectMode=true;setup(track,name(),pos);
+}
+$('useProject').onclick=useTrack;
+$('movie').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;e.target.value='';
+ stop();loading++;buffer=null;projectMode=false;controls();note('Opening video and decoding audio…');
+ try{
+  context??=new AudioContext({sampleRate:rate});await context.resume();
+  if(fileURL)URL.revokeObjectURL(fileURL);
+  fileURL=URL.createObjectURL(file);
+  await new Promise((resolve,reject)=>{movie.onloadeddata=resolve;movie.onerror=()=>reject(Error('Unsupported video'));movie.src=fileURL});
+  const data=await context.decodeAudioData(await file.arrayBuffer());
+  if(data.numberOfChannels>2||!Number.isFinite(movie.duration)||!movie.videoWidth)throw Error();
+  setup(data,file.name.replace(/\.[^.]+$/,''),0);
+ }catch{note('Could not open this file. Try an MP4 with H.264 video and mono or stereo audio.');$('clipName').textContent='No video loaded'}
+ finally{loading--;controls()}
+};
+$('loopClip').onclick=()=>{if(playing)stop();else{context.resume();loop()}};
+$('cursor').oninput=e=>{stop();show(+e.target.value)};
+function setStart(t){trim(t,t>=to?t+(to-from):to);show(from)}
+$('setIn').onclick=()=>setStart(head);
+$('inPoint').onchange=e=>setStart(+e.target.value);
+$('setOut').onclick=()=>{trim(from,head);show(to)};
+$('outPoint').onchange=e=>{trim(from,+e.target.value);show(to)};
+panel.querySelectorAll('[data-sec]').forEach(b=>b.onclick=()=>{trim(from,from+Number(b.dataset.sec));show(from)});
+for(const id of ['attack','release','dip','shape','fit','shift'])$(id).oninput=()=>{
+ stop();screen.height=+$('shape').value/3;
+ $('shiftLabel').hidden=$('fit').value!=='fill';
+ $('makeClip').textContent='Export MP4 · 1080 × '+$('shape').value;
+ show(head);
+};
+function switchMode(on){
+ if(busy||loading||on===!panel.hidden)return;
+ if(on){pause();if(track&&(!buffer||(projectMode&&buffer!==track)))useTrack();else if(buffer)show(head);else if(!buffer)note('Load a visualiser to begin.');controls()}
+ else{stop();lock()}
+ panel.hidden=!on;editor.hidden=on;
+ document.querySelectorAll('.labnav a').forEach(a=>a.removeAttribute('aria-current'));
+ (on?nav:$(reconstructed?'archiveNav':'youtubeNav')).setAttribute('aria-current','page');
+ history.replaceState(null,'',location.pathname+location.search+(on?'#clips':''));
+}
+nav.onclick=e=>{e.preventDefault();switchMode(true)};
+$(reconstructed?'archiveNav':'youtubeNav').onclick=e=>{e.preventDefault();switchMode(false)};
+if(location.hash==='#clips')switchMode(true);
+function seekFrame(t){
+ if(!movie.seeking&&Math.abs(movie.currentTime-t)<.00001&&movie.readyState>=2)return;
+ return new Promise((resolve,reject)=>{
+  const timeout=setTimeout(()=>done(Error('Video seek timed out.')),10000);
+  function done(error){clearTimeout(timeout);movie.removeEventListener('seeked',ready);error?reject(error):resolve()}
+  function ready(){done()}
+  movie.addEventListener('seeked',ready);movie.currentTime=t;
+ });
+}
+$('stopClip').onclick=()=>{cancelled=true};
+$('makeClip').onclick=async()=>{
+ stop();busy=true;cancelled=false;controls();$('clipProgress').value=0;
+ note('Preparing clip…');
+ const [up,down]=fades(),offset=Math.round(from*rate),length=Math.min(buffer.length-offset,Math.round((to-from)*rate));
+ try{
+  const height=+$('shape').value;
+  const {file,codec}=await encodeMovie(buffer,1080,height,offset,length,
+   async(canvas,t)=>{
+    const time=from+t;
+    if(!projectMode)await seekFrame(time);
+    paint(canvas,time);
+   },
+   (canvas,t,f)=>{
+    screen.getContext('2d').drawImage(canvas,0,0,screen.width,screen.height);
+    position(from+t);$('clipProgress').value=f;note('Rendering clip · '+Math.floor(f*100)+'%');
+   },
+   i=>envelope(i/rate,(length-1)/rate,up,down));
+  if(downloadURL)URL.revokeObjectURL(downloadURL);
+  const link=document.createElement('a');link.href=downloadURL=URL.createObjectURL(file);
+  link.download=title+'-'+from.toFixed(2)+'-'+to.toFixed(2)+'-1080x'+height+'.mp4';
+  link.className='download';link.textContent='Download MP4 · '+(file.size/1e6).toFixed(1)+' MB';
+  $('clipResult').replaceChildren(link);
+  note('Clip ready · H.264 + '+(codec==='opus'?'Opus. AAC unavailable, check compatibility before posting.':'AAC')+' · Save before exporting another clip.');
+ }catch(e){note(e.message||'Clip export failed.')}
+ finally{busy=false;controls();show(from)}
+};
+})();
+</script>
+</html>
