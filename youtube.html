@@ -48,9 +48,15 @@
 [hidden]{display:none!important}
 #clips{max-width:1040px;grid-template-columns:minmax(0,1fr) 340px}
 #clips fieldset{padding:0;margin:0;border:0;min-width:0}
+#clips #captions{margin-top:12px;padding:16px;border:1px solid #303840;min-width:0}
+#captions textarea{display:block;width:100%;resize:vertical;min-height:60px;background:#282f36;color:#fff;border:1px solid #46515a;border-radius:6px;font:inherit;padding:8px}
+.captionRow{display:grid;grid-template-columns:minmax(0,1fr) 80px 112px;gap:10px;align-items:center}
+.captionRow button{margin-top:20px;font-size:13px}
+@media(max-width:540px){.captionRow{grid-template-columns:1fr 100px}.captionRow label:first-child{grid-column:1/-1}}
+@media(min-width:761px){#clips aside{position:sticky;top:10px}#clipStage{position:sticky;top:0;z-index:1}#clips canvas{height:42vh}}
 #clips aside{align-self:start}
 #clips h2:not(:first-child){margin-top:20px}
-#clips canvas{width:auto;height:55vh;max-width:100%;object-fit:contain}
+#clips canvas{width:auto;height:42vh;max-width:100%;object-fit:contain}
 #clipStage{background:#080b10;padding:12px;border-radius:10px;margin-bottom:12px}
 #clips output{font:13px monospace;color:#b4ebd7}
 #clips .primary{background:#b4ebd7;color:#101a17;font-weight:700;margin-top:16px}
@@ -71,6 +77,26 @@
 <p id="clipStatus" role="status"></p>
 <progress id="clipProgress" hidden></progress><button id="stopClip" hidden>Cancel export</button>
 <div id="clipResult"></div></div>
+<fieldset class="bar" id="captions" disabled>
+<h2>Text overlays</h2>
+<div class="captionRow">
+<label>Opening text<textarea id="headline" maxlength="140" rows="2" placeholder="What happens when you remix Stockhausen?"></textarea></label>
+<label>First (s)<input type="number" min=".1" max="180" step=".1" value="4" id="introSeconds"></label>
+<button id="viewIntro">Preview start</button>
+</div>
+<div class="captionRow">
+<label>Artist / track credit<textarea id="byline" maxlength="140" rows="2" placeholder="Matthew Greasley · Reconstructed Works"></textarea></label>
+<label>Last (s)<input type="number" min=".1" max="180" step=".1" value="3" id="endSeconds"></label>
+<button id="viewEnd">Preview end</button>
+</div>
+<div class="row">
+<label>Style<select id="letterStyle"><option value="plate">Dark panel</option><option value="shadow">Shadow</option><option value="mono">Mono</option></select></label>
+<label>Size<select id="letterSize"><option value=".8">Small</option><option value="1" selected>Medium</option><option value="1.25">Large</option></select></label>
+</div>
+<label><input type="checkbox" id="alwaysCredit"> Keep credit throughout</label>
+<small>Leave either field blank to hide it. Text is included in the MP4.</small>
+</fieldset>
+
 </section>
 <aside>
 <h2>01 &nbsp; Visualiser</h2>
@@ -779,7 +805,7 @@ const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const stamp=x=>Math.floor(x/60)+':'+(x%60).toFixed(2).padStart(5,'0');
 function controls(){
  const blocked=busy||loading>0;
- for(const id of ['listen','loopClip','cursor','setIn','setOut','clipOptions'])$(id).disabled=blocked||!buffer;
+ for(const id of ['listen','loopClip','cursor','setIn','setOut','clipOptions','captions'])$(id).disabled=blocked||!buffer;
  $('movie').disabled=blocked;$('useProject').disabled=blocked||!track;
  $('stopClip').hidden=$('clipProgress').hidden=!busy;
 }
@@ -789,6 +815,82 @@ function fades(){
 }
 function envelope(t,len,a,b){
  return Math.max(0,Math.min(1,a?t/a:1,b?(len-t)/b:1));
+}
+// Compose at export resolution so preview and exported frames break lines identically.
+const lettering=document.createElement('canvas');
+let lastLayout='';
+function captions(g,W,H,time){
+ const intro=$('headline').value.trim(),credit=$('byline').value.trim();
+ if((!intro&&!credit)||time<from||time>to)return;
+ const style=$('letterStyle').value,size=Number($('letterSize').value);
+ const key=JSON.stringify([intro,credit,style,size,H/W]);
+ const height=Math.round(1080*H/W);
+ if(lastLayout!==key){
+  lettering.width=1080;lettering.height=height;
+  const ctx=lettering.getContext('2d');
+  function block(text,top){
+   if(!text)return;
+   let px=Math.round((top?72:49)*size),lines;
+   const family=style==='mono'?'monospace':'Arial, sans-serif';
+   // Reduce size for long words, line breaks and shorter formats.
+   do{
+    ctx.font=(top?'700 ':'600 ')+px+'px '+family;
+    lines=[];
+    for(const paragraph of text.split(/\n+/).filter(p=>p.trim())){
+     let line='';
+     for(const word of paragraph.trim().split(/\s+/)){
+      const next=line?line+' '+word:word;
+      if(line&&ctx.measureText(next).width>808){lines.push(line);line=word}
+      else line=next;
+     }
+     if(line)lines.push(line);
+    }
+    if(lines.length*px*1.18<=height*.24&&lines.every(l=>ctx.measureText(l).width<=808))break;
+    px-=2;
+   }while(px>14);
+   const step=Math.min(px*1.18,height*.24/lines.length);
+   const width=Math.min(808,Math.max(...lines.map(l=>ctx.measureText(l).width)));
+   const x=520,y=top?height*.26:height*.675;
+   ctx.save();
+   if(style!=='shadow'){
+    ctx.fillStyle='rgba(5,9,14,.78)';
+    ctx.fillRect(x-width/2-24,y-step*lines.length/2-15,width+48,step*lines.length+30);
+   }else{
+    ctx.shadowColor='black';ctx.shadowBlur=14;ctx.shadowOffsetY=4;
+   }
+   ctx.textAlign='center';ctx.textBaseline='middle';
+   ctx.fillStyle=style==='mono'?'#bcf4df':'#fff';
+   lines.forEach((line,i)=>ctx.fillText(line,x,y+(i-(lines.length-1)/2)*step,808));
+   ctx.restore();
+  }
+  block(intro,true);block(credit,false);lastLayout=key;
+ }
+ const split=height/2;
+ function layer(y,opacity){
+  if(opacity<=0)return;
+  g.save();g.globalAlpha=clamp(opacity,0,1);
+  g.drawImage(lettering,0,y,1080,split,0,y?H/2:0,W,H/2);g.restore();
+ }
+ const opening=clamp(+$('introSeconds').value,.1,to-from);
+ const closing=clamp(+$('endSeconds').value,.1,to-from);
+ if(intro)layer(0,(from+opening-time)/Math.min(.2,opening/3));
+ if(credit)layer(split,$('alwaysCredit').checked||closing>=to-from?1:(time-to+closing)/Math.min(.2,closing/3));
+}
+function previewText(end){
+ stop();
+ const seconds=clamp(+$(end?'endSeconds':'introSeconds').value,.1,to-from);
+ show(end?to-seconds/2:from+seconds/2);
+}
+$('viewIntro').onclick=()=>previewText(false);
+$('viewEnd').onclick=()=>previewText(true);
+for(const id of ['headline','byline','introSeconds','endSeconds','letterStyle','letterSize','alwaysCredit']){
+ $(id).oninput=()=>{
+  if(id==='alwaysCredit')$('endSeconds').disabled=$('alwaysCredit').checked;
+  if(playing)return;
+  if(['headline','introSeconds'].includes(id))previewText(false);
+  else if(['byline','endSeconds','alwaysCredit'].includes(id))previewText(true);
+  else show(head);
+ };
 }
 function paint(canvas,t){
  let img=movie,w=movie.videoWidth,h=movie.videoHeight;
@@ -810,6 +912,7 @@ function paint(canvas,t){
  }
  const anchor=fit==='fill'?shift:.5;
  g.drawImage(img,(W-w*scale)*anchor,(H-h*scale)*anchor,w*scale,h*scale);
+ captions(g,W,H,t);
  if($('dip').checked&&t>=from&&t<=to){
   const [a,b]=fades();
   g.globalAlpha=1-envelope(t-from,to-from,a,b);
